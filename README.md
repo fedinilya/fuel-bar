@@ -22,7 +22,7 @@ npm run build
 
 Vercel builds the Vite frontend into `www` using `vercel.json` and turns the files in `api` into functions. The backend itself is in `backend`; prices, volume limits and the fuel name are shared with the site through `src/lib/pricing.ts`. `api/tsconfig.json` is required: without it Vercel emits functions that fail to start.
 
-Browser and Telegram Mini App orders are posted to `/api/order`; successful orders notify the configured Telegram group and return an order number to the app. `/api/webhook` handles Telegram bot commands and legacy Mini App data messages. `WEB_APP_URL` must be the deployed HTTPS site URL, and the website's origin must match it.
+Browser and Telegram Mini App orders are posted to `/api/order`; successful orders notify the configured Telegram group and return an order number to the app. `/api/webhook` answers Telegram bot commands. `WEB_APP_URL` must be the deployed HTTPS site URL: the bot's buttons open it. Orders are accepted only from pages on the same domain as the API.
 
 Add these environment variables in Vercel:
 
@@ -65,7 +65,7 @@ You need Node.js 22 or newer.
    npm run dev
    ```
 
-Open `http://127.0.0.1:5173`. **Orders are real:** they arrive in the configured Telegram group, marked as local. Changes in `src`, `backend` and `.env.local` apply by themselves; restart only after installing packages.
+Open `http://127.0.0.1:5173`. **Orders are real:** they arrive in the configured Telegram group, marked as local. Changes in `src`, `api`, `backend` and `.env.local` apply by themselves; restart only after installing packages.
 
 To open the local shop inside Telegram, point an HTTPS tunnel at port 5173 (`ngrok http 5173`) and put its address in `WEB_APP_URL`.
 

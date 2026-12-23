@@ -1,7 +1,6 @@
 import { parseIsoDate } from "../src/lib/date-time";
 import { calculatePricing, FUEL_NAME, VOLUME } from "../src/lib/pricing";
-import type { OrdersChat } from "./config";
-import type { TelegramBot } from "./telegram";
+import { sendMessage } from "./telegram";
 
 export interface Order {
   liters: number;
@@ -16,16 +15,11 @@ export interface Order {
 /** The order data is wrong; the message is safe to show to the customer. */
 export class InvalidOrderError extends Error {}
 
-function cleanText(value: unknown, field: string, limit: number) {
+function readText(value: unknown, field: string, limit: number, isRequired = false) {
   if (typeof value !== "string") throw new InvalidOrderError(`Некорректное поле: ${field}.`);
   const text = value.trim().replace(/\s+/g, " ");
+  if (isRequired && !text) throw new InvalidOrderError(`Укажите поле: ${field}.`);
   if (text.length > limit) throw new InvalidOrderError(`Слишком длинное поле: ${field}.`);
-  return text;
-}
-
-function requiredText(value: unknown, field: string, limit: number) {
-  const text = cleanText(value, field, limit);
-  if (!text) throw new InvalidOrderError(`Укажите поле: ${field}.`);
   return text;
 }
 
@@ -48,18 +42,18 @@ export function parseOrder(payload: unknown): Order {
     );
   }
 
-  const address = requiredText(data.address, "адрес", 500);
-  const phone = requiredText(data.phone, "телефон", 50);
+  const address = readText(data.address, "адрес", 500, true);
+  const phone = readText(data.phone, "телефон", 50, true);
   const phoneDigits = phone.replace(/\D/g, "").length;
   if (phoneDigits < 10 || phoneDigits > 20) {
     throw new InvalidOrderError("Проверьте номер телефона.");
   }
 
-  const deliveryDate = cleanText(date, "дата", 10);
+  const deliveryDate = readText(date, "дата", 10);
   if (deliveryDate && !parseIsoDate(deliveryDate)) {
     throw new InvalidOrderError("Некорректная дата доставки.");
   }
-  const deliveryTime = cleanText(time, "время", 5);
+  const deliveryTime = readText(time, "время", 5);
   if (deliveryTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(deliveryTime)) {
     throw new InvalidOrderError("Некорректное время доставки.");
   }
@@ -71,7 +65,7 @@ export function parseOrder(payload: unknown): Order {
     phone,
     deliveryDate,
     deliveryTime,
-    comment: cleanText(comment, "комментарий", 1000),
+    comment: readText(comment, "комментарий", 1000),
   };
 }
 
@@ -90,24 +84,16 @@ export function createOrderNumber(timestampMs = Date.now()) {
   return `FB-${number}`;
 }
 
-export interface OrderSource {
-  /** Known when the order came through a Telegram chat. */
-  customer?: string;
-  /** Marks orders sent from a developer's computer. */
-  isLocal?: boolean;
-}
-
-function formatOrder(order: Order, number: string, { customer, isLocal }: OrderSource) {
+function formatOrder(order: Order, number: string) {
   const deliveryDate = order.deliveryDate.split("-").reverse().join(".");
   return [
-    isLocal ? "Новый локальный заказ FUEL BAR" : "Новый заказ FUEL BAR",
+    process.env.IS_LOCAL ? "Новый локальный заказ FUEL BAR" : "Новый заказ FUEL BAR",
     `Номер заказа: ${number}`,
     `Топливо: ${FUEL_NAME}`,
     `Объем: ${order.liters} л`,
     `Сумма: ${order.total} ₴`,
     `Адрес: ${order.address}`,
     `Телефон: ${order.phone}`,
-    customer && `Клиент: ${customer}`,
     deliveryDate && `Дата доставки: ${deliveryDate}`,
     order.deliveryTime && `Время доставки: ${order.deliveryTime}`,
     order.comment && `Комментарий: ${order.comment}`,
@@ -117,15 +103,13 @@ function formatOrder(order: Order, number: string, { customer, isLocal }: OrderS
 }
 
 /** Posts the order to the group and returns its number. */
-export async function sendOrder(
-  bot: TelegramBot,
-  chat: OrdersChat,
-  order: Order,
-  source: OrderSource = {},
-) {
+export async function sendOrder(order: Order) {
+  const { TELEGRAM_ADMIN_CHAT_ID, TELEGRAM_ADMIN_THREAD_ID } = process.env;
+  if (!TELEGRAM_ADMIN_CHAT_ID) throw new Error("TELEGRAM_ADMIN_CHAT_ID is not set");
+
   const number = createOrderNumber();
-  await bot.sendMessage(chat.id, formatOrder(order, number, source), {
-    message_thread_id: chat.threadId,
+  await sendMessage(TELEGRAM_ADMIN_CHAT_ID, formatOrder(order, number), {
+    message_thread_id: TELEGRAM_ADMIN_THREAD_ID ? Number(TELEGRAM_ADMIN_THREAD_ID) : undefined,
   });
   return number;
 }

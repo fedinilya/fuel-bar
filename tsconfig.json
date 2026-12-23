@@ -15,6 +15,6 @@
     },
     "types": ["vite/client", "node", "telegram-web-app"]
   },
-  "include": ["src", "backend", "scripts", "vite.config.mts"],
+  "include": ["src", "api", "backend", "scripts", "vite.config.mts"],
   "exclude": ["node_modules", "www"]
 }

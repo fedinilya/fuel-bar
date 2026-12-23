@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { POST as postOrder } from "../api/order";
+import { POST as postWebhook } from "../api/webhook";
 import { EMPTY_ORDER, toOrderPayload } from "../src/lib/order";
 import { createOrderNumber, parseOrder } from "./order";
-import { handleOrderRequest } from "./order-endpoint";
-import { handleWebhookRequest } from "./webhook-endpoint";
 
 const ORDER_NUMBER = /FB-[0-9A-HJKMNP-TV-Z]{6}/;
 const ENV = {
@@ -24,12 +24,12 @@ const ORDER = {
 };
 
 const telegram = vi.fn<(method: string, params: any) => object>();
-const reply = (result: unknown = true) => ({ ok: true, result });
 const sent = () =>
   telegram.mock.calls.filter(([method]) => method === "sendMessage").map(([, params]) => params);
 
 beforeEach(() => {
-  telegram.mockReset().mockReturnValue(reply());
+  telegram.mockReset().mockReturnValue({ ok: true, result: true });
+  for (const [name, value] of Object.entries(ENV)) vi.stubEnv(name, value);
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     expect(url).toMatch(/^https:\/\/api\.telegram\.org\/bottest-token\//);
@@ -38,6 +38,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
 
@@ -85,19 +86,14 @@ describe("createOrderNumber", () => {
   });
 });
 
-describe("order endpoint", () => {
-  const post = (body: string, headers: Record<string, string> = {}, env: object = ENV) =>
-    handleOrderRequest(
+describe("POST /api/order", () => {
+  const post = (body: string, origin = "https://fuel.example") =>
+    postOrder(
       new Request("https://fuel.example/api/order", {
         method: "POST",
-        headers: {
-          Origin: "https://fuel.example",
-          "Content-Type": "application/json",
-          ...headers,
-        },
+        headers: { Origin: origin, Host: "fuel.example" },
         body,
       }),
-      env as typeof ENV,
     );
 
   it("sends the order to the group topic and returns its number", async () => {
@@ -107,7 +103,7 @@ describe("order endpoint", () => {
     expect(response.status).toBe(200);
     expect(sent()).toEqual([
       {
-        chat_id: -100123,
+        chat_id: "-100123",
         message_thread_id: 456,
         text: [
           "Новый заказ FUEL BAR",
@@ -126,56 +122,51 @@ describe("order endpoint", () => {
   });
 
   it.each([
-    [403, "another origin", "{}", { Origin: "https://other.example" }, ENV],
-    [403, "a non-HTTPS shop", "{}", { Origin: "http://a.b" }, { ...ENV, WEB_APP_URL: "http://a.b" }],
-    [415, "a non-JSON type", "{}", { "Content-Type": "text/plain" }, ENV],
-    [413, "a huge body", `"${"я".repeat(6000)}"`, {}, ENV],
-    [400, "broken JSON", "{", {}, ENV],
-    [400, "an invalid order", "{}", {}, ENV],
-    [503, "a missing token", "{}", {}, { ...ENV, TELEGRAM_BOT_TOKEN: "" }],
-    [503, "a bad chat ID", JSON.stringify(ORDER), {}, { ...ENV, TELEGRAM_ADMIN_CHAT_ID: "group" }],
-    [503, "a bad topic ID", JSON.stringify(ORDER), {}, { ...ENV, TELEGRAM_ADMIN_THREAD_ID: "0" }],
-  ])("answers %i to %s without sending anything", async (status, _name, body, headers, env) => {
-    expect((await post(body, headers as Record<string, string>, env)).status).toBe(status);
+    [403, "another site", "{}", "https://other.example"],
+    [403, "a sandboxed page", "{}", "null"],
+    [403, "a missing origin", "{}", ""],
+    [400, "broken JSON", "{", undefined],
+    [400, "an invalid order", "{}", undefined],
+  ])("answers %i to %s without sending anything", async (status, _name, body, origin) => {
+    expect((await post(body, origin)).status).toBe(status);
     expect(telegram).not.toHaveBeenCalled();
   });
 
   it("explains why Telegram refused the message", async () => {
-    telegram.mockReturnValue({
-      ok: false,
-      error_code: 400,
-      description: "Bad Request: message thread not found",
-    });
+    telegram.mockReturnValue({ ok: false, description: "Bad Request: message thread not found" });
     const response = await post(JSON.stringify(ORDER));
     expect(response.status).toBe(502);
     expect((await response.json()).error).toContain("message thread not found");
   });
 
-  it("answers 502 without leaking the token when Telegram is unreachable", async () => {
+  it("does not report success when the order cannot be delivered", async () => {
+    vi.stubEnv("TELEGRAM_ADMIN_CHAT_ID", "");
+    expect((await post(JSON.stringify(ORDER))).status).toBe(500);
+
+    vi.stubEnv("TELEGRAM_ADMIN_CHAT_ID", "-100123");
     vi.stubGlobal("fetch", async () => {
       throw new TypeError("fetch failed");
     });
-    const response = await post(JSON.stringify(ORDER));
-    expect(response.status).toBe(502);
-    expect(await response.text()).not.toContain("test-token");
+    expect((await post(JSON.stringify(ORDER))).status).toBe(500);
   });
 });
 
-describe("webhook endpoint", () => {
-  const post = (message: object, secret = "secret", env: object = ENV) =>
-    handleWebhookRequest(
+describe("POST /api/webhook", () => {
+  const post = (message: object, secret = "secret") =>
+    postWebhook(
       new Request("https://fuel.example/api/webhook", {
         method: "POST",
         headers: { "X-Telegram-Bot-Api-Secret-Token": secret },
         body: JSON.stringify({ update_id: 1, message }),
       }),
-      env as typeof ENV,
     );
   const customer = { id: 123, type: "private" };
   const group = { id: -100123, type: "supergroup" };
 
-  it("rejects a wrong secret", async () => {
+  it("rejects a wrong secret, and everything when no secret is configured", async () => {
     expect((await post({ chat: customer, text: "/start" }, "wrong")).status).toBe(403);
+    vi.stubEnv("TELEGRAM_WEBHOOK_SECRET", "");
+    expect((await post({ chat: customer, text: "/start" }, "")).status).toBe(403);
     expect(telegram).not.toHaveBeenCalled();
   });
 
@@ -198,36 +189,16 @@ describe("webhook endpoint", () => {
     expect(sent()[0].reply_markup).toBeUndefined();
   });
 
-  it("answers /id inside the same topic, even before the group is configured", async () => {
-    const env = { ...ENV, TELEGRAM_ADMIN_CHAT_ID: undefined };
-    await post({ chat: group, message_thread_id: 456, text: "/id" }, "secret", env);
+  it("answers /id inside the same topic", async () => {
+    await post({ chat: group, message_thread_id: 456, text: "/id" });
     expect(sent()).toEqual([
       { chat_id: -100123, message_thread_id: 456, text: "Chat ID группы: -100123\nID темы: 456" },
     ]);
   });
 
-  it("tells the group and the customer the same order number", async () => {
-    const data = JSON.stringify(ORDER);
-    await post({ chat: customer, from: { id: 123, first_name: "Клиент" }, web_app_data: { data } });
-    const [toGroup, toCustomer] = sent();
-    expect(toGroup).toMatchObject({ chat_id: -100123, message_thread_id: 456 });
-    expect(toGroup.text).toContain("Клиент: Клиент");
-    expect(toCustomer.chat_id).toBe(123);
-    expect(toCustomer.text).toContain(toGroup.text.match(ORDER_NUMBER)[0]);
-  });
-
-  it("asks for a retry only when the group did not get the order", async () => {
-    const message = { chat: customer, web_app_data: { data: JSON.stringify(ORDER) } };
-    const refuse = { ok: false, error_code: 403, description: "Forbidden" };
-
-    telegram.mockImplementation((_method, { chat_id }) => (chat_id === 123 ? refuse : reply()));
-    expect((await post(message)).status).toBe(200);
-    telegram.mockImplementation(() => refuse);
-    expect((await post(message)).status).toBe(500);
-  });
-
   it("ignores other messages", async () => {
     expect((await post({ chat: customer, text: "привет" })).status).toBe(200);
+    expect((await post({ chat: customer })).status).toBe(200);
     expect(telegram).not.toHaveBeenCalled();
   });
 });

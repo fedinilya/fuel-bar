@@ -1,42 +1,35 @@
-import * as React from "react";
+import type { ComponentProps } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { cn } from "@/lib/utils";
 
-const Dialog = DialogPrimitive.Root;
-const DialogTrigger = DialogPrimitive.Trigger;
+export const Dialog = DialogPrimitive.Root;
+export const DialogTrigger = DialogPrimitive.Trigger;
+export const DialogClose = DialogPrimitive.Close;
 
-const DialogContent = React.forwardRef<
-  React.ElementRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, ...props }, ref) => (
-  <DialogPrimitive.Portal>
-    <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out" />
-    <DialogPrimitive.Content
-      ref={ref}
-      className={cn(
-        "glass-panel fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 gap-4 rounded-2xl border p-6 shadow-xl",
-        className,
-      )}
-      {...props}
-    />
-  </DialogPrimitive.Portal>
-));
-DialogContent.displayName = DialogPrimitive.Content.displayName;
+/** A bottom sheet on phones and a centered dialog on wider screens. */
+export function DialogContent({
+  className,
+  ...props
+}: ComponentProps<typeof DialogPrimitive.Content>) {
+  return (
+    <DialogPrimitive.Portal>
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 grid animate-fade items-end justify-items-center overflow-y-auto bg-black/50 pt-6 sm:items-center sm:p-6">
+        <DialogPrimitive.Content
+          aria-describedby={undefined}
+          className={cn(
+            "grid w-full max-w-md animate-sheet gap-4 glass [--glass-tint:rgb(30_13_20/80%)] rounded-t-3xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] outline-none sm:rounded-3xl sm:p-5",
+            className,
+          )}
+          {...props}
+        />
+      </DialogPrimitive.Overlay>
+    </DialogPrimitive.Portal>
+  );
+}
 
-const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("flex flex-col items-center space-y-2 text-center", className)} {...props} />
-);
-
-const DialogTitle = React.forwardRef<
-  React.ElementRef<typeof DialogPrimitive.Title>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
->(({ className, ...props }, ref) => (
-  <DialogPrimitive.Title
-    ref={ref}
-    className={cn("text-xl font-semibold tracking-tight", className)}
-    {...props}
-  />
-));
-DialogTitle.displayName = DialogPrimitive.Title.displayName;
-
-export { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger };
+export function DialogTitle({
+  className,
+  ...props
+}: ComponentProps<typeof DialogPrimitive.Title>) {
+  return <DialogPrimitive.Title className={cn("text-xl font-semibold", className)} {...props} />;
+}

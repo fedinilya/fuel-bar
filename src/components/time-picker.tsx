@@ -1,141 +1,114 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Clock3 } from "lucide-react";
+import { PickerField, type PickerProps } from "@/components/picker-field";
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useI18n } from "@/i18n";
+import {
+  firstAvailableMinute,
+  firstAvailableTime,
+  HOURS,
+  MINUTES,
+  toTime,
+} from "@/lib/date-time";
 
-interface TimePickerProps {
-  value: string;
+interface TimePickerProps extends PickerProps {
+  /** Times before this `HH:MM` cannot be chosen. */
   minimumTime?: string;
-  onChange(value: string): void;
 }
 
-const HOURS = Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, "0"));
-const MINUTES = Array.from({ length: 60 }, (_, minute) => String(minute).padStart(2, "0"));
-
-function getLocalTime() {
-  const now = new Date();
-  return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-}
-
-function TimePicker({ value, minimumTime, onChange }: TimePickerProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [hour, setHour] = useState("");
-  const [minute, setMinute] = useState("");
-  const selectedHourRef = useRef<HTMLButtonElement>(null);
-  const selectedMinuteRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    selectedHourRef.current?.scrollIntoView({ block: "center" });
-    selectedMinuteRef.current?.scrollIntoView({ block: "center" });
-  }, [isOpen]);
-
-  function handleOpenChange(open: boolean) {
-    if (open) {
-      const initialTime = value || minimumTime || getLocalTime();
-      const [initialHour, initialMinute] = initialTime.split(":");
-      setHour(initialHour);
-      setMinute(initialMinute);
-    }
-    setIsOpen(open);
-  }
-
-  const selectedTime = hour && minute ? `${hour}:${minute}` : "";
-  const canConfirm = Boolean(selectedTime) && (!minimumTime || selectedTime >= minimumTime);
+export function TimePicker({ minimumTime, ...props }: TimePickerProps) {
+  const { t } = useI18n();
 
   return (
-    <Popover open={isOpen} onOpenChange={handleOpenChange}>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          className="time-picker-trigger"
-          aria-labelledby="deliveryTimeLabel"
-          aria-haspopup="dialog"
-          aria-expanded={isOpen}
-        >
-          <Clock3 aria-hidden="true" />
-          {value || "Выбрать время"}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="start" className="time-picker-popup w-64 p-3">
-        <div className="time-picker-columns">
-          <div className="time-picker-column">
-            <span className="time-picker-heading">Часы</span>
-            <div className="time-picker-options" role="group" aria-label="Часы">
-              {HOURS.map((option) => (
-                <Button
-                  key={option}
-                  type="button"
-                  size="sm"
-                  variant={hour === option ? "default" : "ghost"}
-                  className="time-picker-option"
-                  aria-pressed={hour === option}
-                  ref={hour === option ? selectedHourRef : undefined}
-                  disabled={Boolean(minimumTime && option < minimumTime.slice(0, 2))}
-                  onClick={() => setHour(option)}
-                >
-                  {option}
-                </Button>
-              ))}
-            </div>
-          </div>
-          <div className="time-picker-column">
-            <span className="time-picker-heading">Минуты</span>
-            <div className="time-picker-options" role="group" aria-label="Минуты">
-              {MINUTES.map((option) => {
-                const isBeforeMinimum =
-                  Boolean(minimumTime) &&
-                  hour === minimumTime?.slice(0, 2) &&
-                  option < (minimumTime?.slice(3) ?? "00");
-                return (
-                  <Button
-                    key={option}
-                    type="button"
-                    size="sm"
-                    variant={minute === option ? "default" : "ghost"}
-                    className="time-picker-option"
-                    aria-pressed={minute === option}
-                    ref={minute === option ? selectedMinuteRef : undefined}
-                    disabled={isBeforeMinimum}
-                    onClick={() => setMinute(option)}
-                  >
-                    {option}
-                  </Button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-        <div className="time-picker-actions">
-          {value && (
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                onChange("");
-                setIsOpen(false);
-              }}
-            >
-              Очистить
-            </Button>
-          )}
-          <Button
-            type="button"
-            size="sm"
-            disabled={!canConfirm}
-            onClick={() => {
-              onChange(selectedTime);
-              setIsOpen(false);
-            }}
-          >
-            Готово
-          </Button>
-        </div>
-      </PopoverContent>
-    </Popover>
+    <PickerField
+      {...props}
+      label={t.delivery.time}
+      title={t.delivery.pickTime}
+      placeholder={t.delivery.anyTime}
+      icon={Clock3}
+      displayValue={props.value}
+    >
+      {(pick) => <TimeGrid value={props.value} minimumTime={minimumTime} onConfirm={pick} />}
+    </PickerField>
   );
 }
 
-export { TimePicker };
+interface TimeGridProps {
+  value: string;
+  minimumTime?: string;
+  onConfirm(value: string): void;
+}
+
+/** Mounted each time the sheet opens, so its draft always starts from the current value. */
+function TimeGrid({ value, minimumTime, onConfirm }: TimeGridProps) {
+  const { t } = useI18n();
+  const [time, setTime] = useState(() => {
+    if (value && (!minimumTime || value >= minimumTime)) return value;
+    const next = firstAvailableTime(minimumTime ?? toTime(new Date()));
+    return next ?? (minimumTime ? undefined : HOURS[0] + ":" + MINUTES[0]);
+  });
+
+  if (!time) return <p className="text-muted">{t.delivery.noTimeLeft}</p>;
+
+  const [hour, minute] = time.split(":");
+
+  function selectHour(nextHour: string) {
+    const firstMinute = firstAvailableMinute(nextHour, minimumTime);
+    if (!firstMinute) return;
+    setTime(`${nextHour}:${minute > firstMinute ? minute : firstMinute}`);
+  }
+
+  return (
+    <>
+      <OptionGrid
+        label={t.delivery.hours}
+        options={HOURS}
+        selected={hour}
+        isDisabled={(option) => !firstAvailableMinute(option, minimumTime)}
+        onSelect={selectHour}
+      />
+      <OptionGrid
+        label={t.delivery.minutes}
+        options={MINUTES}
+        selected={minute}
+        isDisabled={(option) => Boolean(minimumTime && `${hour}:${option}` < minimumTime)}
+        onSelect={(option) => setTime(`${hour}:${option}`)}
+      />
+      <Button onClick={() => onConfirm(time)}>
+        {t.done} · {time}
+      </Button>
+    </>
+  );
+}
+
+interface OptionGridProps {
+  label: string;
+  options: string[];
+  selected: string;
+  isDisabled(option: string): boolean;
+  onSelect(option: string): void;
+}
+
+function OptionGrid({ label, options, selected, isDisabled, onSelect }: OptionGridProps) {
+  return (
+    <div className="grid gap-2" role="group" aria-label={label}>
+      <span className="text-sm text-muted" aria-hidden="true">
+        {label}
+      </span>
+      <div className="grid grid-cols-6 gap-1.5">
+        {options.map((option) => (
+          <Button
+            key={option}
+            size="sm"
+            variant={option === selected ? "primary" : "secondary"}
+            aria-pressed={option === selected}
+            disabled={isDisabled(option)}
+            onClick={() => onSelect(option)}
+          >
+            {option}
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+}

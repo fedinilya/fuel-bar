@@ -1,22 +1,29 @@
-import * as React from "react";
 import * as SliderPrimitive from "@radix-ui/react-slider";
-import { cn } from "@/lib/utils";
 
-const Slider = React.forwardRef<
-  React.ElementRef<typeof SliderPrimitive.Root>,
-  React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root>
->(({ className, ...props }, ref) => (
-  <SliderPrimitive.Root
-    ref={ref}
-    className={cn("relative flex w-full touch-none select-none items-center", className)}
-    {...props}
-  >
-    <SliderPrimitive.Track className="relative h-2 w-full grow overflow-hidden rounded-full bg-white/15">
-      <SliderPrimitive.Range className="absolute h-full bg-primary" />
-    </SliderPrimitive.Track>
-    <SliderPrimitive.Thumb className="block size-5 rounded-full border-2 border-white bg-primary shadow-[0_0_14px_var(--primary)] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50" />
-  </SliderPrimitive.Root>
-));
-Slider.displayName = SliderPrimitive.Root.displayName;
+interface SliderProps {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  onChange(value: number): void;
+}
 
-export { Slider };
+export function Slider({ label, value, onChange, ...range }: SliderProps) {
+  return (
+    <SliderPrimitive.Root
+      {...range}
+      value={[value]}
+      onValueChange={([next]) => onChange(next)}
+      className="relative flex h-8 w-full touch-none items-center select-none"
+    >
+      <SliderPrimitive.Track className="relative h-2 grow overflow-hidden rounded-full bg-line">
+        <SliderPrimitive.Range className="absolute h-full bg-primary" />
+      </SliderPrimitive.Track>
+      <SliderPrimitive.Thumb
+        aria-label={label}
+        className="block size-7 cursor-grab rounded-full border-[6px] border-white bg-primary shadow-md active:cursor-grabbing"
+      />
+    </SliderPrimitive.Root>
+  );
+}

@@ -3,7 +3,7 @@ import json
 import logging
 import os
 import re
-import secrets
+import time
 from datetime import date
 from http.server import BaseHTTPRequestHandler
 
@@ -18,14 +18,23 @@ PRICE_PER_LITER = 70
 BULK_PRICE_PER_LITER = 65
 BULK_PRICE_THRESHOLD = 100
 MAX_REQUEST_BYTES = 1_000_000
+# No I, L, O or U, so a number is easy to read out over the phone.
+ORDER_NUMBER_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+ORDER_NUMBER_LENGTH = 6
 
 
 def price_per_liter(liters):
     return BULK_PRICE_PER_LITER if liters > BULK_PRICE_THRESHOLD else PRICE_PER_LITER
 
 
-def generate_order_number():
-    return f"FB-{secrets.token_hex(6).upper()}"
+def generate_order_number(timestamp=None):
+    """Encode the order time in tenths of a second; the sequence repeats after 3.4 years."""
+    ticks = int((time.time() if timestamp is None else timestamp) * 10)
+    characters = []
+    for _ in range(ORDER_NUMBER_LENGTH):
+        ticks, index = divmod(ticks, len(ORDER_NUMBER_ALPHABET))
+        characters.append(ORDER_NUMBER_ALPHABET[index])
+    return "FB-" + "".join(reversed(characters))
 
 
 def configure_shop_menu_button(bot, chat_id, web_app_url):
@@ -57,7 +66,7 @@ def telegram_send_error_message(error):
 
 
 def format_order_message(order, order_number, customer=None, local=False):
-    heading = "Новый локальный заказ FUEL BAR" if local else "Новый заказ FUEL BAR"
+    heading = "Новый заказ FUEL BAR" if local else "Новый заказ FUEL BAR"
     lines = [
         heading,
         f"Номер заказа: {order_number}",

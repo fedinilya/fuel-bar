@@ -43,7 +43,7 @@ class VercelOrderApiTests(unittest.TestCase):
 
         order_number = submit_order(bot, -100123, payload)
 
-        self.assertRegex(order_number, r"^FB-[A-F0-9]{12}$")
+        self.assertRegex(order_number, r"^FB-[0-9A-HJKMNP-TV-Z]{6}$")
         bot.send_message.assert_called_once()
         chat_id, message = bot.send_message.call_args.args
         self.assertEqual(chat_id, -100123)
@@ -97,7 +97,7 @@ class VercelOrderApiTests(unittest.TestCase):
                     result = json.loads(response.read())
 
             self.assertTrue(result["ok"])
-            self.assertRegex(result["orderNumber"], r"^FB-[A-F0-9]{12}$")
+            self.assertRegex(result["orderNumber"], r"^FB-[0-9A-HJKMNP-TV-Z]{6}$")
             bot.send_message.assert_called_once()
             self.assertEqual(bot.send_message.call_args.kwargs["message_thread_id"], 456)
         finally:

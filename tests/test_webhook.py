@@ -9,7 +9,10 @@ from scripts.run_local_bot import notify_local_order
 
 class ParseOrderTests(unittest.TestCase):
     def test_generates_human_readable_order_number(self):
-        self.assertRegex(generate_order_number(), r"^FB-[A-F0-9]{12}$")
+        self.assertRegex(generate_order_number(), r"^FB-[0-9A-HJKMNP-TV-Z]{6}$")
+        self.assertEqual(generate_order_number(1_800_000_000), generate_order_number(1_800_000_000))
+        numbers = {generate_order_number(1_800_000_000 + second) for second in range(10_000)}
+        self.assertEqual(len(numbers), 10_000)
 
     def test_recalculates_price_and_keeps_delivery_preference(self):
         order = parse_order({
@@ -136,7 +139,7 @@ class ParseOrderTests(unittest.TestCase):
         group_text = bot.send_message.call_args_list[0].args[1]
         customer_text = bot.send_message.call_args_list[1].args[1]
         self.assertEqual(bot.send_message.call_args_list[0].kwargs["message_thread_id"], 456)
-        order_number = re.search(r"FB-[A-F0-9]{12}", group_text).group(0)
+        order_number = re.search(r"FB-[0-9A-HJKMNP-TV-Z]{6}", group_text).group(0)
         self.assertIn(f"Номер заказа: {order_number}", group_text)
         self.assertIn(order_number, customer_text)
 

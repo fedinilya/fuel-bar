@@ -5,6 +5,10 @@ import { I18nProvider } from "@/i18n";
 import { initTelegram } from "@/lib/telegram";
 import "./index.css";
 
+// A reload clears the form, so start at the top. Restoring the old position also drifts by a
+// few pixels each time, because scroll anchoring follows the cards' entrance animation.
+history.scrollRestoration = "manual";
+
 initTelegram();
 
 createRoot(document.getElementById("root")!).render(

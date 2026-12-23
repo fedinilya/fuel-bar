@@ -9,7 +9,7 @@ from scripts.run_local_bot import notify_local_order
 
 class ParseOrderTests(unittest.TestCase):
     def test_generates_human_readable_order_number(self):
-        self.assertRegex(generate_order_number(), r"^FB-\d{8}-[A-F0-9]{16}$")
+        self.assertRegex(generate_order_number(), r"^FB-[A-F0-9]{12}$")
 
     def test_recalculates_price_and_keeps_delivery_preference(self):
         order = parse_order({
@@ -69,6 +69,26 @@ class ParseOrderTests(unittest.TestCase):
         self.assertEqual(args[0], -100123)
         self.assertIn("личный чат", args[1])
         self.assertNotIn("reply_markup", kwargs)
+        bot.set_chat_menu_button.assert_not_called()
+
+    def test_private_start_sets_store_menu_button_and_start_button(self):
+        bot = Mock()
+        update = {
+            "message": {
+                "chat": {"id": 123, "type": "private"},
+                "text": "/start",
+            },
+        }
+        web_app_url = "https://fuel.example"
+
+        _handle_update(bot, update, -100123, web_app_url)
+
+        bot.send_message.assert_called_once()
+        self.assertIn("reply_markup", bot.send_message.call_args.kwargs)
+        bot.set_chat_menu_button.assert_called_once()
+        menu_button = bot.set_chat_menu_button.call_args.kwargs["menu_button"]
+        self.assertEqual(menu_button.text, "Магазин")
+        self.assertEqual(menu_button.web_app.url, web_app_url)
 
     def test_web_app_order_number_is_in_group_and_customer_messages(self):
         bot = Mock()
@@ -90,7 +110,7 @@ class ParseOrderTests(unittest.TestCase):
 
         group_text = bot.send_message.call_args_list[0].args[1]
         customer_text = bot.send_message.call_args_list[1].args[1]
-        order_number = re.search(r"FB-\d{8}-[A-F0-9]{16}", group_text).group(0)
+        order_number = re.search(r"FB-[A-F0-9]{12}", group_text).group(0)
         self.assertIn(f"Номер заказа: {order_number}", group_text)
         self.assertIn(order_number, customer_text)
 

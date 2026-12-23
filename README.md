@@ -36,7 +36,7 @@ Deploy the project, then configure Telegram's webhook from a trusted local termi
 Add the bot to the orders group and send `/id` there. Set the returned group ID as `TELEGRAM_ADMIN_CHAT_ID` in Vercel and redeploy. In a private chat, `/start` shows the button for opening the mini app. The bot needs permission to post in the group.
 
 The price is 70 ₴/L for orders up to 100 L and 65 ₴/L for orders over 100 L. Totals are recalculated by the webhook; client-supplied totals are not trusted. The bot validates the fuel and volume before forwarding an order.
-Every order gets a unique reference such as `FB-20261223-1A2B3C4D5E6F7890`; it is included in the group notification and customer confirmation.
+Every order gets a short unique reference such as `FB-7A31C9D20B4E`; it is included in the group notification and customer confirmation. In a private chat, `/start` also adds a persistent **Магазин** menu button that opens the web app.
 
 ## Run locally
 

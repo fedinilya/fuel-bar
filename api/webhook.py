@@ -8,6 +8,8 @@ from datetime import date
 from http.server import BaseHTTPRequestHandler
 
 import telebot
+from requests.exceptions import RequestException
+from telebot.apihelper import ApiException
 
 
 LOGGER = logging.getLogger(__name__)
@@ -23,7 +25,21 @@ def price_per_liter(liters):
 
 
 def generate_order_number():
-    return f"FB-{date.today():%Y%m%d}-{secrets.token_hex(8).upper()}"
+    return f"FB-{secrets.token_hex(6).upper()}"
+
+
+def configure_shop_menu_button(bot, chat_id, web_app_url):
+    menu_button = telebot.types.MenuButtonWebApp(
+        text="Магазин",
+        web_app=telebot.types.WebAppInfo(url=web_app_url),
+    )
+    try:
+        configured = bot.set_chat_menu_button(chat_id=chat_id, menu_button=menu_button)
+    except (ApiException, RequestException) as error:
+        LOGGER.error("Failed to set Telegram shop menu button: %s", type(error).__name__)
+        return
+    if not configured:
+        LOGGER.error("Telegram did not configure the shop menu button.")
 
 
 def format_order_message(order, order_number, customer=None, local=False):
@@ -140,6 +156,7 @@ def _handle_update(bot, update, admin_chat_id, web_app_url):
                 "FUEL BAR — 70 ₴/л до 100 л, 65 ₴/л при заказе свыше 100 л.",
                 reply_markup=keyboard,
             )
+            configure_shop_menu_button(bot, chat_id, web_app_url)
             return
         if command == "/id":
             bot.send_message(chat_id, f"Ваш chat_id: {chat_id}")

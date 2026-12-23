@@ -18,7 +18,12 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 WEB_ROOT = PROJECT_ROOT / "www"
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from api.webhook import format_order_message, generate_order_number, parse_order
+from api.webhook import (
+    configure_shop_menu_button,
+    format_order_message,
+    generate_order_number,
+    parse_order,
+)
 
 
 LOGGER = logging.getLogger("fuel_bar_bot")
@@ -207,6 +212,7 @@ def main():
             "FUEL BAR — 70 ₴/л до 100 л, 65 ₴/л при заказе свыше 100 л.",
             reply_markup=keyboard,
         )
+        configure_shop_menu_button(bot, message.chat.id, web_app_url)
 
     @bot.message_handler(commands=["id"])
     def handle_chat_id(message):

@@ -18,7 +18,7 @@ npm run build
 
 ## Telegram bot on Vercel
 
-Vercel builds the Vite frontend into `www` using `vercel.json`. Browser orders are posted to `api/order.py`; Telegram Mini App orders are received by `api/webhook.py`. Both notify the configured Telegram group. `WEB_APP_URL` must be the deployed HTTPS site URL, and the website's origin must match it.
+Vercel builds the Vite frontend into `www` using `vercel.json`. Browser and Telegram Mini App orders are posted to `api/order.py`; successful orders notify the configured Telegram group and return an order number to the app. `api/webhook.py` handles Telegram bot commands and legacy Mini App data messages. `WEB_APP_URL` must be the deployed HTTPS site URL, and the website's origin must match it.
 
 Add these environment variables in Vercel:
 

@@ -49,7 +49,6 @@ interface TelegramWebApp {
   expand(): void;
   setHeaderColor?(color: string): void;
   setBackgroundColor?(color: string): void;
-  sendData(data: string): void;
   showAlert?(message: string): void;
   MainButton?: {
     color: string;
@@ -222,12 +221,6 @@ export default function App() {
       deliveryTime,
       comment: comment.trim(),
     };
-
-    if (telegram?.initData) {
-      telegramHaptics?.notificationOccurred("success");
-      telegram.sendData(JSON.stringify(payload));
-      return;
-    }
 
     setIsSending(true);
     try {

@@ -49,6 +49,13 @@ def send_admin_message(bot, chat_id, text, message_thread_id=None):
         bot.send_message(chat_id, text, message_thread_id=message_thread_id)
 
 
+def telegram_send_error_message(error):
+    description = getattr(error, "description", None)
+    if isinstance(error, ApiException) and isinstance(description, str) and description:
+        return f"Telegram отклонил отправку: {description}"
+    return "Не удалось связаться с Telegram. Проверьте настройки бота и группы."
+
+
 def format_order_message(order, order_number, customer=None, local=False):
     heading = "Новый локальный заказ FUEL BAR" if local else "Новый заказ FUEL BAR"
     lines = [

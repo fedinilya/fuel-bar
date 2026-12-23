@@ -24,6 +24,7 @@ from api.webhook import (
     generate_order_number,
     parse_order,
     send_admin_message,
+    telegram_send_error_message,
 )
 
 
@@ -143,8 +144,9 @@ def start_local_site(bot, admin_chat_id, admin_thread_id=None):
                     admin_thread_id=admin_thread_id,
                 )
             except (ApiException, RequestException) as error:
-                LOGGER.error("Telegram order send failed: %s", type(error).__name__)
-                self._send_json(502, {"error": "Telegram не принял заказ. Проверьте настройки бота и группы."})
+                error_message = telegram_send_error_message(error)
+                LOGGER.error("Telegram order send failed: %s", error_message)
+                self._send_json(502, {"error": error_message})
                 return
 
             self._send_json(200, {"ok": True, "orderNumber": order_number})

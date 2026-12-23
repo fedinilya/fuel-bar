@@ -7,10 +7,27 @@ from http.server import ThreadingHTTPServer
 from unittest.mock import Mock, patch
 from urllib.request import Request, urlopen
 
-from api.order import handler, is_allowed_origin, submit_order
+from api.order import (
+    handler,
+    is_allowed_origin,
+    submit_order,
+    telegram_send_error_message,
+)
+from telebot.apihelper import ApiTelegramException
 
 
 class VercelOrderApiTests(unittest.TestCase):
+    def test_includes_telegram_rejection_reason_for_diagnosis(self):
+        error = ApiTelegramException(
+            "sendMessage",
+            None,
+            {"error_code": 400, "description": "Bad Request: message thread not found"},
+        )
+
+        message = telegram_send_error_message(error)
+
+        self.assertIn("message thread not found", message)
+
     def test_submits_validated_order_and_returns_its_number(self):
         bot = Mock()
         payload = {

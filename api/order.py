@@ -14,6 +14,7 @@ from api.webhook import (
     generate_order_number,
     parse_order,
     send_admin_message,
+    telegram_send_error_message,
 )
 
 
@@ -128,11 +129,12 @@ class handler(BaseHTTPRequestHandler):
             _send_json(self, 400, {"error": str(error)})
             return
         except (ApiException, RequestException) as error:
-            LOGGER.error("Telegram order send failed: %s", type(error).__name__)
+            error_message = telegram_send_error_message(error)
+            LOGGER.error("Telegram order send failed: %s", error_message)
             _send_json(
                 self,
                 502,
-                {"error": "Telegram не принял заказ. Проверьте настройки бота и группы."},
+                {"error": error_message},
             )
             return
 

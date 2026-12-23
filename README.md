@@ -1,0 +1,54 @@
+# FUEL BAR
+
+## Frontend
+
+The interface uses React, Vite, Tailwind CSS, and shadcn-style UI components. The phone number is masked as `+38 (0XX) XXX-XX-XX`; delivery date and time are selected with calendar and time pickers. The selected date is shown as `ДД.ММ` while its year is kept for the order.
+
+Run the development server with:
+
+```powershell
+npm run dev
+```
+
+For a production build (also used by Capacitor and Vercel):
+
+```powershell
+npm run build
+```
+
+## Telegram bot on Vercel
+
+Vercel builds the Vite frontend into `www` using `vercel.json` and runs `api/webhook.py` as the Telegram webhook. The `WEB_APP_URL` environment variable must be set to the deployed HTTPS site URL.
+
+Add these environment variables in Vercel:
+
+- `TELEGRAM_BOT_TOKEN` — token from BotFather.
+- `TELEGRAM_WEBHOOK_SECRET` — a private secret token for Telegram webhook verification.
+- `WEB_APP_URL` — the deployed site URL, including `https://`.
+- `TELEGRAM_ADMIN_CHAT_ID` — the numeric ID of the group that receives orders; it can be added after deployment.
+
+Deploy the project, then configure Telegram's webhook from a trusted local terminal. Set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, and `TELEGRAM_WEBHOOK_URL` in that terminal, where the webhook URL is `https://<your-vercel-domain>/api/webhook`, then run:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\set_webhook.py
+```
+
+Add the bot to the orders group and send `/id` there. Set the returned group ID as `TELEGRAM_ADMIN_CHAT_ID` in Vercel and redeploy. In a private chat, `/start` shows the button for opening the mini app. The bot needs permission to post in the group.
+
+The price is 70 ₴/L for orders up to 100 L and 65 ₴/L for orders over 100 L. Totals are recalculated by the webhook; client-supplied totals are not trusted. The bot validates the fuel and volume before forwarding an order.
+Every order gets a unique reference such as `FB-20261223-1A2B3C4D`; it is included in the group notification and customer confirmation.
+
+## Run locally
+
+Build the frontend first, then start the bot poller and loopback-only website/order endpoint:
+
+```powershell
+npm run build
+.\.venv\Scripts\python.exe scripts\run_local_bot.py
+```
+
+Open `http://127.0.0.1:8765` in the browser to submit a local order. For frontend development, `npm run dev` starts Vite on port 5173 and proxies `/api/order` to the local bot. Do not use the `file://` page for sending orders. The runner reads the token from the ignored `.env.local` file or from `TELEGRAM_BOT_TOKEN` in the environment. Do not paste the token into chat or commit `.env.local`.
+
+Send `/id` in the group to get its chat ID. Stop the bot with Ctrl+C, put `TELEGRAM_ADMIN_CHAT_ID=<group-id>` in the ignored `.env.local` file, and start it again to enable order notifications in the group. The runner reads `TELEGRAM_ADMIN_CHAT_ID`, `TELEGRAM_BOT_TOKEN`, and `WEB_APP_URL` from this file.
+
+The local polling runner refuses to start while a webhook is configured. To intentionally switch from Vercel webhook delivery to local polling, pass `--switch-to-local`; this removes the active webhook. `WEB_APP_URL` must be a public HTTPS URL for Telegram to open the mini app inside Telegram.

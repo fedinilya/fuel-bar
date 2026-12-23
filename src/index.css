@@ -1,0 +1,579 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-lg: var(--radius);
+}
+
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color-scheme: dark;
+  --background: oklch(0.13 0.012 20);
+  --foreground: oklch(0.98 0.005 15);
+  --card: oklch(0.19 0.018 20 / 72%);
+  --card-foreground: oklch(0.98 0.005 15);
+  --popover: oklch(0.17 0.016 20);
+  --popover-foreground: oklch(0.98 0.005 15);
+  --primary: oklch(0.52 0.19 12);
+  --primary-foreground: oklch(0.99 0.003 15);
+  --secondary: oklch(0.24 0.02 20);
+  --secondary-foreground: oklch(0.95 0.008 15);
+  --muted: oklch(0.24 0.02 20);
+  --muted-foreground: oklch(0.73 0.025 10);
+  --accent: oklch(0.31 0.07 12);
+  --accent-foreground: oklch(0.99 0.003 15);
+  --border: oklch(1 0 0 / 14%);
+  --input: oklch(1 0 0 / 17%);
+  --ring: oklch(0.72 0.17 10);
+  --radius: 0.8rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  background: var(--background);
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  padding-bottom: 104px;
+  background: var(--background);
+  color: var(--foreground);
+  -webkit-tap-highlight-color: transparent;
+}
+
+body.telegram-active {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+body.telegram-active .bottom-bar {
+  display: none;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.app-backdrop {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  overflow: hidden;
+  padding: 18px 16px 120px;
+}
+
+.background-orb {
+  position: fixed;
+  z-index: -1;
+  width: 300px;
+  height: 300px;
+  border-radius: 9999px;
+  background: #800020;
+  filter: blur(100px);
+  opacity: 0.32;
+  pointer-events: none;
+}
+
+.background-orb-one {
+  top: -110px;
+  right: -100px;
+}
+
+.background-orb-two {
+  bottom: -100px;
+  left: -120px;
+  width: 280px;
+  height: 280px;
+  background: #4a071d;
+  opacity: 0.46;
+}
+
+.app-shell {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: min(100%, 480px);
+  flex-direction: column;
+  gap: 18px;
+  margin: 0 auto;
+}
+
+.glass-panel {
+  border-color: var(--border);
+  background:
+    linear-gradient(135deg, rgb(255 255 255 / 5%), transparent 58%),
+    rgb(35 12 19 / 60%);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 35%), inset 0 1px 0 rgb(255 255 255 / 5%);
+  backdrop-filter: blur(24px) saturate(135%);
+  -webkit-backdrop-filter: blur(24px) saturate(135%);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+}
+
+.brand strong {
+  color: #e4647e;
+}
+
+.delivery-status {
+  gap: 7px;
+  border-color: rgb(255 255 255 / 9%);
+  background: rgb(0 0 0 / 20%);
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #42d681;
+  box-shadow: 0 0 8px rgb(66 214 129 / 85%);
+}
+
+.content-section {
+  display: grid;
+  gap: 11px;
+}
+
+.section-heading {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+
+.fuel-choice {
+  position: relative;
+  min-height: 112px;
+  border-color: #9e3450;
+  background:
+    linear-gradient(135deg, rgb(128 0 32 / 47%), rgb(30 5 10 / 48%)),
+    rgb(35 12 19 / 60%);
+  box-shadow: 0 0 20px rgb(128 0 32 / 24%), inset 0 1px 0 rgb(255 255 255 / 8%);
+}
+
+.fuel-choice:hover {
+  background:
+    linear-gradient(135deg, rgb(128 0 32 / 58%), rgb(30 5 10 / 50%)),
+    rgb(35 12 19 / 60%);
+}
+
+.hit-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding-inline: 8px;
+  border: 0;
+  background: #a51d40;
+  font-size: 10px;
+}
+
+.fuel-name {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.price-rule {
+  margin: -2px 0 0;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  text-align: center;
+}
+
+.volume-card,
+.form-card {
+  gap: 0;
+}
+
+.volume-header {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 18px 14px;
+}
+
+.liters-value {
+  color: #ef6c88;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.liters-value span {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.volume-content {
+  display: grid;
+  gap: 18px;
+  padding: 0 18px 18px;
+}
+
+.volume-presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.volume-chip {
+  width: 100%;
+  padding-inline: 3px;
+  font-size: 12px;
+}
+
+.form-header {
+  padding: 18px 18px 14px;
+}
+
+.form-fields {
+  display: grid;
+  gap: 11px;
+  padding: 0 18px 18px;
+}
+
+.field-with-icon {
+  position: relative;
+}
+
+.field-icon {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 13px;
+  width: 17px;
+  height: 17px;
+  color: #df5875;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.field-with-icon input {
+  padding-left: 40px;
+}
+
+.schedule-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.schedule-field {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+}
+
+.schedule-field label {
+  display: flex;
+  min-height: 18px;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+.schedule-field label svg {
+  width: 14px;
+  height: 14px;
+  color: #df5875;
+}
+
+.schedule-field input {
+  padding-inline: 10px;
+  font-size: 13px;
+}
+
+.date-picker-trigger {
+  width: 100%;
+  justify-content: flex-start;
+  padding-inline: 10px;
+  font-size: 13px;
+}
+
+.date-picker-trigger svg,
+.time-picker-trigger svg {
+  color: #df5875;
+}
+
+.time-picker-trigger {
+  width: 100%;
+  justify-content: flex-start;
+  padding-inline: 10px;
+  font-size: 13px;
+}
+
+.calendar-popup {
+  max-width: calc(100vw - 24px);
+}
+
+.calendar-root {
+  color: var(--foreground);
+}
+
+.calendar-nav-button {
+  position: relative;
+  isolation: isolate;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 34%);
+  border-radius: 999px;
+  background:
+    linear-gradient(145deg, rgb(255 255 255 / 22%), rgb(255 255 255 / 7%) 48%, rgb(255 255 255 / 13%));
+  box-shadow:
+    0 8px 18px rgb(0 0 0 / 28%),
+    inset 0 1px 0 rgb(255 255 255 / 48%),
+    inset 0 -1px 0 rgb(255 255 255 / 10%);
+  color: #fff;
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  transition: transform 180ms ease, background 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.calendar-nav-button::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 5px;
+  left: 7px;
+  width: 16px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 48%);
+  filter: blur(1px);
+  transform: rotate(-28deg);
+  pointer-events: none;
+}
+
+.calendar-nav-button::after {
+  content: "";
+  position: absolute;
+  right: 7px;
+  bottom: 6px;
+  width: 5px;
+  height: 7px;
+  border: 1px solid rgb(255 255 255 / 58%);
+  border-radius: 60% 40% 65% 35%;
+  background: rgb(255 255 255 / 18%);
+  box-shadow: inset 1px 1px 1px rgb(255 255 255 / 45%);
+  transform: rotate(25deg);
+  pointer-events: none;
+}
+
+.calendar-nav-button svg {
+  width: 18px;
+  height: 18px;
+  stroke: #fff;
+  stroke-width: 2.25;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 35%));
+}
+
+.calendar-nav-button:hover {
+  border-color: rgb(255 255 255 / 58%);
+  background:
+    linear-gradient(145deg, rgb(255 255 255 / 30%), rgb(255 255 255 / 10%) 48%, rgb(255 255 255 / 18%));
+  box-shadow:
+    0 10px 22px rgb(0 0 0 / 32%),
+    inset 0 1px 0 rgb(255 255 255 / 58%);
+  transform: translateY(-1px);
+}
+
+.calendar-nav-button:active {
+  transform: scale(0.94);
+}
+
+.calendar-nav-button:focus-visible {
+  outline: 2px solid rgb(255 255 255 / 78%);
+  outline-offset: 2px;
+}
+
+.calendar-nav-button:disabled {
+  opacity: 0.28;
+}
+
+.clear-date-button {
+  width: 100%;
+}
+
+.time-picker-popup {
+  max-width: calc(100vw - 24px);
+}
+
+.time-picker-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.time-picker-column {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+
+.time-picker-heading {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  text-align: center;
+}
+
+.time-picker-options {
+  display: grid;
+  max-height: 192px;
+  gap: 3px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: rgb(223 88 117 / 55%) transparent;
+  scrollbar-width: thin;
+}
+
+.time-picker-option {
+  width: 100%;
+}
+
+.time-picker-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.schedule-field input::placeholder {
+  font-size: 12px;
+}
+
+.form-error {
+  margin: 0;
+  color: #ff8296;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.bottom-bar {
+  position: fixed;
+  z-index: 20;
+  right: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  display: flex;
+  width: min(calc(100% - 32px), 448px);
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  transform: translateX(50%);
+}
+
+.total-info {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.total-info strong {
+  font-size: 21px;
+  white-space: nowrap;
+}
+
+.order-button {
+  min-width: 145px;
+  background: linear-gradient(135deg, #ae2547, #800020);
+  box-shadow: 0 4px 18px rgb(128 0 32 / 50%);
+}
+
+.success-icon {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  place-items: center;
+  margin: 2px auto 4px;
+  border-radius: 50%;
+  background: #800020;
+  box-shadow: 0 0 25px rgb(165 29 64 / 68%);
+}
+
+.success-icon svg {
+  width: 28px;
+  height: 28px;
+}
+
+.order-summary {
+  display: grid;
+  gap: 7px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.order-summary p {
+  margin: 0;
+}
+
+@media (max-width: 370px) {
+  .app-backdrop {
+    padding-inline: 12px;
+  }
+
+  .volume-presets {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .schedule-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .bottom-bar {
+    width: calc(100% - 24px);
+    padding: 10px 12px;
+  }
+
+  .order-button {
+    min-width: 120px;
+    padding-inline: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

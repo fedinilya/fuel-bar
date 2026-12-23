@@ -1,0 +1,118 @@
+import json
+import re
+import unittest
+from unittest.mock import Mock
+
+from api.webhook import _handle_update, generate_order_number, parse_order
+from scripts.run_local_bot import notify_local_order
+
+
+class ParseOrderTests(unittest.TestCase):
+    def test_generates_human_readable_order_number(self):
+        self.assertRegex(generate_order_number(), r"^FB-\d{8}-[A-F0-9]{8}$")
+
+    def test_recalculates_price_and_keeps_delivery_preference(self):
+        order = parse_order({
+            "fuel": "95 бензин",
+            "liters": 200,
+            "totalPrice": 1,
+            "address": "Киев, Крещатик 1",
+            "phone": "+380501234567",
+            "deliveryDate": "2026-12-25",
+            "deliveryTime": "18:30",
+            "comment": "Позвонить заранее",
+        })
+
+        self.assertEqual(order["total"], 13_000)
+        self.assertEqual(order["delivery_date"], "2026-12-25")
+        self.assertEqual(order["delivery_time"], "18:30")
+
+    def test_100_liters_uses_standard_rate(self):
+        order = parse_order({
+            "fuel": "95 бензин",
+            "liters": 100,
+            "totalPrice": 1,
+            "address": "Киев",
+            "phone": "+380501234567",
+        })
+
+        self.assertEqual(order["total"], 7_000)
+
+    def test_rejects_invalid_fuel_and_volume(self):
+        payload = {
+            "fuel": "95 бензин",
+            "liters": 15,
+            "address": "Киев",
+            "phone": "+380501234567",
+        }
+
+        with self.assertRaises(ValueError):
+            parse_order(payload)
+
+        payload["liters"] = 20
+        payload["fuel"] = "ДТ"
+        with self.assertRaises(ValueError):
+            parse_order(payload)
+
+    def test_group_start_does_not_offer_private_web_app_button(self):
+        bot = Mock()
+        update = {
+            "message": {
+                "chat": {"id": -100123, "type": "supergroup"},
+                "text": "/start",
+            },
+        }
+
+        _handle_update(bot, update, None, "https://fuel.example")
+
+        args, kwargs = bot.send_message.call_args
+        self.assertEqual(args[0], -100123)
+        self.assertIn("личный чат", args[1])
+        self.assertNotIn("reply_markup", kwargs)
+
+    def test_web_app_order_number_is_in_group_and_customer_messages(self):
+        bot = Mock()
+        order_payload = {
+            "fuel": "95 бензин",
+            "liters": 20,
+            "address": "Киев",
+            "phone": "+380501234567",
+        }
+        update = {
+            "message": {
+                "chat": {"id": 123, "type": "private"},
+                "from": {"first_name": "Клиент"},
+                "web_app_data": {"data": json.dumps(order_payload)},
+            },
+        }
+
+        _handle_update(bot, update, -100123, "https://fuel.example")
+
+        group_text = bot.send_message.call_args_list[0].args[1]
+        customer_text = bot.send_message.call_args_list[1].args[1]
+        order_number = re.search(r"FB-\d{8}-[A-F0-9]{8}", group_text).group(0)
+        self.assertIn(f"Номер заказа: {order_number}", group_text)
+        self.assertIn(order_number, customer_text)
+
+    def test_local_order_is_sent_to_the_configured_group(self):
+        order = parse_order({
+            "fuel": "95 бензин",
+            "liters": 30,
+            "address": "Киев",
+            "phone": "+380501234567",
+            "deliveryDate": "",
+            "deliveryTime": "",
+            "comment": "",
+        })
+        bot = Mock()
+
+        order_number = notify_local_order(bot, -100123, order)
+
+        args, _ = bot.send_message.call_args
+        self.assertEqual(args[0], -100123)
+        self.assertIn("Сумма: 2100 ₴", args[1])
+        self.assertIn(f"Номер заказа: {order_number}", args[1])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,9 @@
+node_modules/
+.venv/
+.env.local
+www/
+__pycache__/
+*.py[cod]
+android/.gradle/
+android/**/build/
+ios/DerivedData/

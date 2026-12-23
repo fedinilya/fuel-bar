@@ -1,0 +1,236 @@
+import hmac
+import json
+import logging
+import os
+import re
+import secrets
+from datetime import date
+from http.server import BaseHTTPRequestHandler
+
+import telebot
+
+
+LOGGER = logging.getLogger(__name__)
+FUEL_NAME = "95 бензин"
+PRICE_PER_LITER = 70
+BULK_PRICE_PER_LITER = 65
+BULK_PRICE_THRESHOLD = 100
+MAX_REQUEST_BYTES = 1_000_000
+
+
+def price_per_liter(liters):
+    return BULK_PRICE_PER_LITER if liters > BULK_PRICE_THRESHOLD else PRICE_PER_LITER
+
+
+def generate_order_number():
+    return f"FB-{date.today():%Y%m%d}-{secrets.token_hex(4).upper()}"
+
+
+def _clean_text(value, field, limit, required=False):
+    if not isinstance(value, str):
+        raise ValueError(f"Некорректное поле: {field}.")
+    value = " ".join(value.split())
+    if required and not value:
+        raise ValueError(f"Укажите поле: {field}.")
+    if len(value) > limit:
+        raise ValueError(f"Слишком длинное поле: {field}.")
+    return value
+
+
+def parse_order(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("Некорректные данные заказа.")
+    if payload.get("fuel") != FUEL_NAME:
+        raise ValueError("Выбран неизвестный вид топлива.")
+
+    liters = payload.get("liters")
+    if type(liters) is not int or liters < 10 or liters > 300 or liters % 10:
+        raise ValueError("Объем должен быть от 10 до 300 л с шагом 10 л.")
+
+    address = _clean_text(payload.get("address"), "адрес", 500, required=True)
+    phone = _clean_text(payload.get("phone"), "телефон", 50, required=True)
+    if not 10 <= len(re.sub(r"\D", "", phone)) <= 20:
+        raise ValueError("Проверьте номер телефона.")
+
+    delivery_date = _clean_text(payload.get("deliveryDate", ""), "дата", 10)
+    if delivery_date:
+        try:
+            if date.fromisoformat(delivery_date).isoformat() != delivery_date:
+                raise ValueError
+        except ValueError as error:
+            raise ValueError("Некорректная дата доставки.") from error
+
+    delivery_time = _clean_text(payload.get("deliveryTime", ""), "время", 5)
+    if delivery_time and not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", delivery_time):
+        raise ValueError("Некорректное время доставки.")
+
+    comment = _clean_text(payload.get("comment", ""), "комментарий", 1000)
+    return {
+        "fuel": FUEL_NAME,
+        "liters": liters,
+        "total": liters * price_per_liter(liters),
+        "address": address,
+        "phone": phone,
+        "delivery_date": delivery_date,
+        "delivery_time": delivery_time,
+        "comment": comment,
+    }
+
+
+def _send_json(handler, status, payload):
+    body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    handler.send_response(status)
+    handler.send_header("Content-Type", "application/json; charset=utf-8")
+    handler.send_header("Content-Length", str(len(body)))
+    handler.end_headers()
+    handler.wfile.write(body)
+
+
+def _handle_update(bot, update, admin_chat_id, web_app_url):
+    message = update.get("message")
+    if not isinstance(message, dict):
+        return
+
+    chat = message.get("chat")
+    chat_id = chat.get("id") if isinstance(chat, dict) else None
+    if type(chat_id) is not int:
+        return
+
+    text = message.get("text")
+    if isinstance(text, str):
+        command = text.split(maxsplit=1)[0].split("@", 1)[0]
+        if command == "/start":
+            if chat.get("type") != "private":
+                bot.send_message(
+                    chat_id,
+                    "Группа подключена для уведомлений о заказах. "
+                    "Для оформления заказа откройте личный чат с ботом.",
+                )
+                return
+            keyboard = telebot.types.InlineKeyboardMarkup()
+            keyboard.add(telebot.types.InlineKeyboardButton(
+                "Заказать топливо",
+                web_app=telebot.types.WebAppInfo(url=web_app_url),
+            ))
+            bot.send_message(
+                chat_id,
+                "FUEL BAR — 70 ₴/л до 100 л, 65 ₴/л при заказе свыше 100 л.",
+                reply_markup=keyboard,
+            )
+            return
+        if command == "/id":
+            bot.send_message(chat_id, f"Ваш chat_id: {chat_id}")
+            return
+
+    web_app_data = message.get("web_app_data")
+    if not isinstance(web_app_data, dict):
+        return
+    if admin_chat_id is None:
+        LOGGER.error("TELEGRAM_ADMIN_CHAT_ID is not configured; order notification was not sent.")
+        bot.send_message(chat_id, "Прием заказов временно не настроен. Попробуйте позже.")
+        return
+
+    try:
+        raw_data = web_app_data.get("data")
+        if not isinstance(raw_data, str) or len(raw_data) > 10_000:
+            raise ValueError("Некорректные данные заказа.")
+        order = parse_order(json.loads(raw_data))
+    except (ValueError, TypeError) as error:
+        bot.send_message(chat_id, f"Заказ не принят: {error}")
+        return
+
+    sender = message.get("from")
+    sender = sender if isinstance(sender, dict) else {}
+    username = sender.get("username")
+    customer_name = " ".join(
+        part for part in (sender.get("first_name"), sender.get("last_name"))
+        if isinstance(part, str) and part
+    )
+    customer = f"@{username}" if isinstance(username, str) and username else customer_name
+    if not customer:
+        customer = f"chat_id {chat_id}"
+
+    order_number = generate_order_number()
+    lines = [
+        "Новый заказ FUEL BAR",
+        f"Номер заказа: {order_number}",
+        f"Топливо: {order['fuel']}",
+        f"Объем: {order['liters']} л",
+        f"Сумма: {order['total']} ₴",
+        f"Адрес: {order['address']}",
+        f"Телефон: {order['phone']}",
+        f"Клиент: {customer}",
+    ]
+    if order["delivery_date"]:
+        parsed_date = date.fromisoformat(order["delivery_date"])
+        lines.append(f"Дата доставки: {parsed_date.strftime('%d.%m.%Y')}")
+    if order["delivery_time"]:
+        lines.append(f"Время доставки: {order['delivery_time']}")
+    if order["comment"]:
+        lines.append(f"Комментарий: {order['comment']}")
+
+    bot.send_message(admin_chat_id, "\n".join(lines))
+    bot.send_message(
+        chat_id,
+        f"Заказ принят! Номер заказа: {order_number}. Оператор свяжется с вами.",
+    )
+
+
+class handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        _send_json(self, 200, {"ok": True, "service": "FUEL BAR Telegram webhook"})
+
+    def do_POST(self):
+        bot_token = os.environ.get("TELEGRAM_BOT_TOKEN")
+        webhook_secret = os.environ.get("TELEGRAM_WEBHOOK_SECRET")
+        admin_chat_id_value = os.environ.get("TELEGRAM_ADMIN_CHAT_ID", "")
+        web_app_url = os.environ.get("WEB_APP_URL", "")
+        missing = [
+            name for name, value in (
+                ("TELEGRAM_BOT_TOKEN", bot_token),
+                ("TELEGRAM_WEBHOOK_SECRET", webhook_secret),
+                ("WEB_APP_URL", web_app_url),
+            )
+            if not value
+        ]
+        if missing:
+            LOGGER.error("Missing Vercel environment variables: %s", ", ".join(missing))
+            _send_json(self, 503, {"error": "Telegram bot is not configured."})
+            return
+
+        if not web_app_url.startswith("https://"):
+            _send_json(self, 503, {"error": "WEB_APP_URL must use HTTPS."})
+            return
+
+        provided_secret = self.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+        if not hmac.compare_digest(provided_secret, webhook_secret):
+            _send_json(self, 403, {"error": "Invalid webhook secret."})
+            return
+
+        content_length = self.headers.get("Content-Length", "")
+        if not content_length.isdecimal():
+            _send_json(self, 411, {"error": "Content-Length is required."})
+            return
+        if int(content_length) > MAX_REQUEST_BYTES:
+            _send_json(self, 413, {"error": "Request body is too large."})
+            return
+
+        try:
+            update = json.loads(self.rfile.read(int(content_length)))
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            _send_json(self, 400, {"error": "Invalid JSON update."})
+            return
+        if not isinstance(update, dict):
+            _send_json(self, 400, {"error": "Invalid Telegram update."})
+            return
+
+        admin_chat_id = None
+        if admin_chat_id_value:
+            try:
+                admin_chat_id = int(admin_chat_id_value)
+            except ValueError:
+                LOGGER.error("TELEGRAM_ADMIN_CHAT_ID must be a numeric chat ID.")
+
+        bot = telebot.TeleBot(bot_token, threaded=False)
+        _handle_update(bot, update, admin_chat_id, web_app_url)
+        _send_json(self, 200, {"ok": True})

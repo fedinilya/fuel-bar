@@ -5,9 +5,11 @@
   "main": "src/main.tsx",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && tsc --project api && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "vitest run"
+    "test": "vitest run",
+    "webhook:set": "node --env-file-if-exists=.env.local scripts/webhook.mjs set",
+    "webhook:delete": "node --env-file-if-exists=.env.local scripts/webhook.mjs delete"
   },
   "keywords": [],
   "author": "",

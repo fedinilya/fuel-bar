@@ -1,4 +1,10 @@
-// Keep in sync with api/webhook.py, which recalculates every total.
+// Used by both the site and the backend, so it must not import browser code or "@/" aliases.
+
+/** The only fuel on sale. The site sends this exact string, so it is never translated. */
+export const FUEL_NAME = "95 бензин";
+
+export const VOLUME = { min: 10, max: 300, step: 10 } as const;
+
 export const STANDARD_PRICE_PER_LITER = 70;
 export const BULK_PRICE_PER_LITER = 65;
 export const BULK_PRICE_THRESHOLD = 100;

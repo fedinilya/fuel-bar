@@ -1,3 +1,5 @@
+// Also used by the backend, so it must not import browser code or "@/" aliases.
+
 export const MINUTE_STEP = 5;
 
 const pad = (value: number) => String(value).padStart(2, "0");

@@ -1,6 +1,6 @@
 import { useAnimatedNumber } from "@/hooks/use-animated-number";
 import { useI18n } from "@/i18n";
-import { VOLUME } from "@/lib/order";
+import { VOLUME } from "@/lib/pricing";
 
 // Keeps the wave visible at both ends of the range.
 const MIN_LEVEL = 14;

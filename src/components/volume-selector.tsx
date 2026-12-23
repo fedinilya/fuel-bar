@@ -4,8 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Section } from "@/components/ui/section";
 import { Slider } from "@/components/ui/slider";
 import { useI18n } from "@/i18n";
-import { VOLUME } from "@/lib/order";
-import { BULK_PRICE_PER_LITER, BULK_PRICE_THRESHOLD } from "@/lib/pricing";
+import { BULK_PRICE_PER_LITER, BULK_PRICE_THRESHOLD, VOLUME } from "@/lib/pricing";
 import { haptics } from "@/lib/telegram";
 import { cn } from "@/lib/utils";
 

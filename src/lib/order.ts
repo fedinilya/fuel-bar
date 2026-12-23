@@ -1,11 +1,6 @@
 import { toIsoDate, toTime } from "@/lib/date-time";
 import { isCompletePhone } from "@/lib/phone";
-import { calculatePricing } from "@/lib/pricing";
-
-/** The only fuel on sale. The API matches this exact string, so it is never translated. */
-const FUEL_API_NAME = "95 бензин";
-
-export const VOLUME = { min: 10, max: 300, step: 10 } as const;
+import { calculatePricing, FUEL_NAME } from "@/lib/pricing";
 
 export interface OrderDraft {
   liters: number;
@@ -49,7 +44,7 @@ export function validateOrder(order: OrderDraft, now = new Date()): OrderErrors 
 export function toOrderPayload(order: OrderDraft) {
   return {
     ...order,
-    fuel: FUEL_API_NAME,
+    fuel: FUEL_NAME,
     totalPrice: calculatePricing(order.liters).total,
     address: order.address.trim(),
     comment: order.comment.trim(),

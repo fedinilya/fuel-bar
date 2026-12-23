@@ -8,19 +8,21 @@ The interface is available in Ukrainian and Russian. The language comes from the
 
 Run the development server with:
 
-```powershell
+```bash
 npm run dev
 ```
 
 For a production build used by Vercel:
 
-```powershell
+```bash
 npm run build
 ```
 
 ## Telegram bot on Vercel
 
-Vercel builds the Vite frontend into `www` using `vercel.json`. Browser and Telegram Mini App orders are posted to `api/order.py`; successful orders notify the configured Telegram group and return an order number to the app. `api/webhook.py` handles Telegram bot commands and legacy Mini App data messages. `WEB_APP_URL` must be the deployed HTTPS site URL, and the website's origin must match it.
+Vercel builds the Vite frontend into `www` using `vercel.json` and turns the files in `api` into functions. The backend itself is in `backend`; prices, volume limits and the fuel name are shared with the site through `src/lib/pricing.ts`. `api/tsconfig.json` is required: without it Vercel emits functions that fail to start.
+
+Browser and Telegram Mini App orders are posted to `/api/order`; successful orders notify the configured Telegram group and return an order number to the app. `/api/webhook` handles Telegram bot commands and legacy Mini App data messages. `WEB_APP_URL` must be the deployed HTTPS site URL, and the website's origin must match it.
 
 Add these environment variables in Vercel:
 
@@ -32,74 +34,54 @@ Add these environment variables in Vercel:
 
 To launch the app from the bot profile like Telegram's `@DurgerKingBot` Mini App, configure the main app once in `@BotFather`: `/mybots` → select your bot → **Bot Settings** → **Configure Mini App** → **Enable Mini App**, and set `https://fuel-bar.vercel.app` as its URL. This profile-level launch button is separate from the webhook. In a private chat, `/start` also shows **Открыть магазин** and adds the **Магазин** chat menu button.
 
-Deploy the project, then configure Telegram's webhook from a trusted local terminal. Set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, and `TELEGRAM_WEBHOOK_URL` in that terminal, where the webhook URL is `https://<your-vercel-domain>/api/webhook`, then run:
+Deploy the project, then connect the bot to it once from a trusted computer. Add `TELEGRAM_WEBHOOK_SECRET` (the same value as in Vercel) and `TELEGRAM_WEBHOOK_URL=https://<your-vercel-domain>/api/webhook` to `.env.local`, then run:
 
-```powershell
-.\.venv\Scripts\python.exe scripts\set_webhook.py
+```bash
+npm run webhook:set
 ```
 
 Add the bot to the orders group, then send `/id` inside the topic where orders should appear. Set the returned group ID as `TELEGRAM_ADMIN_CHAT_ID` and the topic ID as `TELEGRAM_ADMIN_THREAD_ID` in Vercel, then redeploy. If you leave the topic ID empty, orders go to the group's general chat. In a private chat, `/start` shows the button for opening the mini app. The bot needs permission to post in the group.
 
-The price is 70 ₴/L for orders up to 100 L and 65 ₴/L for orders over 100 L. Totals are recalculated by the webhook; client-supplied totals are not trusted. The bot validates the fuel and volume before forwarding an order.
+The price is 70 ₴/L for orders up to 100 L and 65 ₴/L for orders over 100 L. Totals are recalculated by the backend; client-supplied totals are not trusted. The bot validates the fuel and volume before forwarding an order.
 Every order gets a short unique reference such as `FB-QVPMS0`, made from the order time; it is included in the group notification and customer confirmation. In a private chat, `/start` also adds a persistent **Магазин** menu button that opens the web app.
 
 ## Run locally
 
-The commands are for macOS and Linux, run from the project root. On Windows, use `.\.venv\Scripts\python.exe` instead of `.venv/bin/python`.
+You need Node.js 22 or newer.
 
-### First-time setup
+1. Install the packages: `npm install`.
+2. Create `.env.local` in the project root. Git ignores it; never commit it or paste the token into chat.
 
-```bash
-npm install
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-```
-
-Create `.env.local` in the project root. Git ignores it; never commit it or paste the token into chat.
-
-```
-TELEGRAM_BOT_TOKEN=<token from BotFather>
-TELEGRAM_ADMIN_CHAT_ID=<orders group ID>
-TELEGRAM_ADMIN_THREAD_ID=<topic ID, optional>
-WEB_APP_URL=<public HTTPS address of the shop>
-```
-
-### Every day
-
-Use two terminals.
-
-1. The bot and order API on port 8765. It needs a built site in `www`, so build first:
-
-   ```bash
-   npm run build
-   .venv/bin/python scripts/run_local_bot.py
+   ```
+   TELEGRAM_BOT_TOKEN=<token from BotFather>
+   TELEGRAM_ADMIN_CHAT_ID=<orders group ID>
+   TELEGRAM_ADMIN_THREAD_ID=<topic ID, optional>
+   WEB_APP_URL=<public HTTPS address of the shop or of your tunnel>
    ```
 
-2. The site with live reload on port 5173:
+3. Start the site, the order API and the bot together:
 
    ```bash
    npm run dev
    ```
 
-Open `http://127.0.0.1:5173`; it sends orders to the local bot. **Orders are real:** they arrive in the configured Telegram group. `http://127.0.0.1:8765` serves the last build instead. Do not open the page through `file://`.
+Open `http://127.0.0.1:5173`. **Orders are real:** they arrive in the configured Telegram group, marked as local. Changes in `src`, `backend` and `.env.local` apply by themselves; restart only after installing packages.
 
-### When to restart
+To open the local shop inside Telegram, point an HTTPS tunnel at port 5173 (`ngrok http 5173`) and put its address in `WEB_APP_URL`.
 
-- Changed files in `src`: nothing to do, the page on port 5173 updates itself.
-- Changed `.py` files or `.env.local`: stop the bot with Ctrl+C and start it again.
-- Installed or updated npm packages: restart `npm run dev`.
+### Who answers in Telegram
 
-If a port is still busy, find the process with `lsof -nP -iTCP:8765 -sTCP:LISTEN` and stop it with `kill <PID>`.
+A bot has one place that receives its messages: either Vercel or one computer.
+
+- While a webhook is set, Vercel answers and `npm run dev` leaves the bot alone. Orders from the local site still work.
+- `npm run webhook:delete` disconnects Vercel, so the bot answers from your computer after a restart of `npm run dev`. **Customers get no replies from the bot when your computer is off.**
+- `npm run webhook:set` connects Vercel again.
+
+To find the group and topic IDs, send `/id` inside the topic where orders should appear.
 
 ### Checks
 
 ```bash
 npm test
-.venv/bin/python -m unittest tests/test_order_api.py tests/test_webhook.py
+npm run build
 ```
-
-### Telegram settings
-
-Send `/id` inside the destination topic to get its group and topic IDs. Stop the bot with Ctrl+C, put `TELEGRAM_ADMIN_CHAT_ID=<group-id>` and `TELEGRAM_ADMIN_THREAD_ID=<topic-id>` in the ignored `.env.local` file, and start it again to enable order notifications in that topic. The runner reads these settings along with `TELEGRAM_BOT_TOKEN` and `WEB_APP_URL` from this file.
-
-The local polling runner refuses to start while a webhook is configured. To intentionally switch from Vercel webhook delivery to local polling, pass `--switch-to-local`; this removes the active webhook. `WEB_APP_URL` must be a public HTTPS URL for Telegram to open the mini app inside Telegram.

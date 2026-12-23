@@ -58,6 +58,10 @@ interface TelegramWebApp {
     setText(text: string): void;
     onClick(handler: () => void): void;
     offClick?(handler: () => void): void;
+    enable?(): void;
+    disable?(): void;
+    showProgress?(): void;
+    hideProgress?(): void;
   };
   HapticFeedback?: {
     notificationOccurred(type: "error" | "success" | "warning"): void;
@@ -104,6 +108,7 @@ export default function App() {
   const phoneRef = useRef<HTMLInputElement>(null);
   const dateRef = useRef<HTMLButtonElement>(null);
   const submitOrderRef = useRef<() => void>(() => undefined);
+  const isSubmittingRef = useRef(false);
   const telegram = window.Telegram?.WebApp;
   const telegramHaptics =
     telegram?.initData && telegram.isVersionAtLeast?.("6.1")
@@ -134,20 +139,43 @@ export default function App() {
       mainButton.color = "#a51d40";
       mainButton.textColor = "#ffffff";
       mainButton.onClick(handleMainButtonClick);
-      mainButton.show();
     }
 
     return () => {
       mainButton?.offClick?.(handleMainButtonClick);
+      mainButton?.hideProgress?.();
+      mainButton?.enable?.();
+      mainButton?.hide();
       document.body.classList.remove("telegram-active");
     };
   }, [telegram]);
 
   useEffect(() => {
-    telegram?.MainButton?.setText(`Заказать • ${formatPrice(total)}`);
-  }, [telegram, total]);
+    const mainButton = telegram?.MainButton;
+    if (!mainButton) return;
+
+    if (isSuccessOpen) {
+      mainButton.hideProgress?.();
+      mainButton.hide();
+      return;
+    }
+
+    mainButton.show();
+    if (isSending) {
+      mainButton.setText("Отправка...");
+      mainButton.disable?.();
+      mainButton.showProgress?.();
+      return;
+    }
+
+    mainButton.hideProgress?.();
+    mainButton.enable?.();
+    mainButton.setText(`Заказать • ${formatPrice(total)}`);
+  }, [telegram, total, isSending, isSuccessOpen]);
 
   const submitOrder = async () => {
+    if (isSubmittingRef.current) return;
+
     setError("");
     setOrderNumber("");
 
@@ -222,6 +250,7 @@ export default function App() {
       comment: comment.trim(),
     };
 
+    isSubmittingRef.current = true;
     setIsSending(true);
     try {
       const response = await fetch("/api/order", {
@@ -251,6 +280,7 @@ export default function App() {
       telegramHaptics?.notificationOccurred("error");
       return;
     } finally {
+      isSubmittingRef.current = false;
       setIsSending(false);
     }
 
@@ -259,6 +289,22 @@ export default function App() {
   };
   submitOrderRef.current = () => {
     void submitOrder();
+  };
+
+  const resetOrderForm = () => {
+    setLiters(20);
+    setAddress("");
+    setPhone("");
+    setDeliveryDate("");
+    setIsDatePickerOpen(false);
+    setDeliveryTime("");
+    setComment("");
+    setOrderNumber("");
+    setError("");
+  };
+  const handleSuccessOpenChange = (open: boolean) => {
+    setIsSuccessOpen(open);
+    if (!open) resetOrderForm();
   };
 
   const totalPrice = formatPrice(total);
@@ -472,7 +518,7 @@ export default function App() {
         </Button>
       </Card>
 
-      <Dialog open={isSuccessOpen} onOpenChange={setIsSuccessOpen}>
+      <Dialog open={isSuccessOpen} onOpenChange={handleSuccessOpenChange}>
         <DialogContent>
           <DialogHeader>
             <div className="success-icon">
@@ -492,7 +538,7 @@ export default function App() {
             {comment.trim() && <p>Комментарий: {comment.trim()}</p>}
             <p>Оператор свяжется с вами по номеру {phone}.</p>
           </div>
-          <Button className="w-full" onClick={() => setIsSuccessOpen(false)}>
+          <Button className="w-full" onClick={() => handleSuccessOpenChange(false)}>
             Отлично
           </Button>
         </DialogContent>

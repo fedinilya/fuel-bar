@@ -23,7 +23,7 @@ def price_per_liter(liters):
 
 
 def generate_order_number():
-    return f"FB-{date.today():%Y%m%d}-{secrets.token_hex(4).upper()}"
+    return f"FB-{date.today():%Y%m%d}-{secrets.token_hex(8).upper()}"
 
 
 def _clean_text(value, field, limit, required=False):

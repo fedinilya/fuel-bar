@@ -9,7 +9,7 @@ from scripts.run_local_bot import notify_local_order
 
 class ParseOrderTests(unittest.TestCase):
     def test_generates_human_readable_order_number(self):
-        self.assertRegex(generate_order_number(), r"^FB-\d{8}-[A-F0-9]{8}$")
+        self.assertRegex(generate_order_number(), r"^FB-\d{8}-[A-F0-9]{16}$")
 
     def test_recalculates_price_and_keeps_delivery_preference(self):
         order = parse_order({

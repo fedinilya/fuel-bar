@@ -6,7 +6,6 @@ import mimetypes
 import os
 import sys
 import threading
-from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -19,7 +18,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 WEB_ROOT = PROJECT_ROOT / "www"
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from api.webhook import generate_order_number, parse_order
+from api.webhook import format_order_message, generate_order_number, parse_order
 
 
 LOGGER = logging.getLogger("fuel_bar_bot")
@@ -45,23 +44,10 @@ def load_local_settings():
 
 def notify_local_order(bot, admin_chat_id, order, order_number=None):
     order_number = order_number or generate_order_number()
-    lines = [
-        "Новый локальный заказ FUEL BAR",
-        f"Номер заказа: {order_number}",
-        f"Топливо: {order['fuel']}",
-        f"Объем: {order['liters']} л",
-        f"Сумма: {order['total']} ₴",
-        f"Адрес: {order['address']}",
-        f"Телефон: {order['phone']}",
-    ]
-    if order["delivery_date"]:
-        parsed_date = date.fromisoformat(order["delivery_date"])
-        lines.append(f"Дата доставки: {parsed_date.strftime('%d.%m.%Y')}")
-    if order["delivery_time"]:
-        lines.append(f"Время доставки: {order['delivery_time']}")
-    if order["comment"]:
-        lines.append(f"Комментарий: {order['comment']}")
-    bot.send_message(admin_chat_id, "\n".join(lines))
+    bot.send_message(
+        admin_chat_id,
+        format_order_message(order, order_number, local=True),
+    )
     return order_number
 
 
@@ -245,25 +231,11 @@ def main():
         user = message.from_user
         username = f"@{user.username}" if user.username else user.first_name
         order_number = generate_order_number()
-        lines = [
-            "Новый заказ FUEL BAR",
-            f"Номер заказа: {order_number}",
-            f"Топливо: {order['fuel']}",
-            f"Объем: {order['liters']} л",
-            f"Сумма: {order['total']} ₴",
-            f"Адрес: {order['address']}",
-            f"Телефон: {order['phone']}",
-            f"Клиент: {username} (ID {user.id})",
-        ]
-        if order["delivery_date"]:
-            parsed_date = date.fromisoformat(order["delivery_date"])
-            lines.append(f"Дата доставки: {parsed_date.strftime('%d.%m.%Y')}")
-        if order["delivery_time"]:
-            lines.append(f"Время доставки: {order['delivery_time']}")
-        if order["comment"]:
-            lines.append(f"Комментарий: {order['comment']}")
-
-        bot.send_message(admin_chat_id, "\n".join(lines))
+        customer = f"{username} (ID {user.id})"
+        bot.send_message(
+            admin_chat_id,
+            format_order_message(order, order_number, customer=customer),
+        )
         bot.send_message(
             message.chat.id,
             f"Заказ принят! Номер заказа: {order_number}. Оператор свяжется с вами.",

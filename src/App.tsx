@@ -117,9 +117,6 @@ export default function App() {
   const selectedDeliveryDate = isoToLocalDate(deliveryDate);
   const minimumDeliveryTime =
     deliveryDate === getLocalDateValue() ? getLocalTimeValue() : undefined;
-  const isLocalSite =
-    window.location.protocol === "http:" &&
-    ["localhost", "127.0.0.1"].includes(window.location.hostname);
 
   useEffect(() => {
     if (!telegram) return;
@@ -232,38 +229,36 @@ export default function App() {
       return;
     }
 
-    if (isLocalSite) {
-      setIsSending(true);
-      try {
-        const response = await fetch("/api/order", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-        const result = (await response.json().catch(() => ({}))) as {
-          error?: string;
-          orderNumber?: string;
-        };
-        if (!response.ok) {
-          throw new Error(result.error || "Не удалось отправить заявку боту.");
-        }
-        if (!result.orderNumber) {
-          throw new Error("Заказ отправлен, но номер не получен. Свяжитесь с оператором.");
-        }
-        setOrderNumber(result.orderNumber);
-      } catch (sendError) {
-        const message =
-          sendError instanceof TypeError
-            ? "Не удалось связаться с локальным ботом. Убедитесь, что он запущен."
-            : sendError instanceof Error
-              ? sendError.message
-              : "Не удалось отправить заявку боту.";
-        setError(message);
-        telegramHaptics?.notificationOccurred("error");
-        return;
-      } finally {
-        setIsSending(false);
+    setIsSending(true);
+    try {
+      const response = await fetch("/api/order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const result = (await response.json().catch(() => ({}))) as {
+        error?: string;
+        orderNumber?: string;
+      };
+      if (!response.ok) {
+        throw new Error(result.error || "Не удалось отправить заявку боту.");
       }
+      if (!result.orderNumber) {
+        throw new Error("Заказ отправлен, но номер не получен. Свяжитесь с оператором.");
+      }
+      setOrderNumber(result.orderNumber);
+    } catch (sendError) {
+      const message =
+        sendError instanceof TypeError
+          ? "Не удалось связаться с сервером заявок. Проверьте подключение и повторите."
+          : sendError instanceof Error
+            ? sendError.message
+            : "Не удалось отправить заявку боту.";
+      setError(message);
+      telegramHaptics?.notificationOccurred("error");
+      return;
+    } finally {
+      setIsSending(false);
     }
 
     telegramHaptics?.notificationOccurred("success");

@@ -26,6 +26,29 @@ def generate_order_number():
     return f"FB-{date.today():%Y%m%d}-{secrets.token_hex(8).upper()}"
 
 
+def format_order_message(order, order_number, customer=None, local=False):
+    heading = "Новый локальный заказ FUEL BAR" if local else "Новый заказ FUEL BAR"
+    lines = [
+        heading,
+        f"Номер заказа: {order_number}",
+        f"Топливо: {order['fuel']}",
+        f"Объем: {order['liters']} л",
+        f"Сумма: {order['total']} ₴",
+        f"Адрес: {order['address']}",
+        f"Телефон: {order['phone']}",
+    ]
+    if customer:
+        lines.append(f"Клиент: {customer}")
+    if order["delivery_date"]:
+        parsed_date = date.fromisoformat(order["delivery_date"])
+        lines.append(f"Дата доставки: {parsed_date.strftime('%d.%m.%Y')}")
+    if order["delivery_time"]:
+        lines.append(f"Время доставки: {order['delivery_time']}")
+    if order["comment"]:
+        lines.append(f"Комментарий: {order['comment']}")
+    return "\n".join(lines)
+
+
 def _clean_text(value, field, limit, required=False):
     if not isinstance(value, str):
         raise ValueError(f"Некорректное поле: {field}.")
@@ -151,25 +174,10 @@ def _handle_update(bot, update, admin_chat_id, web_app_url):
         customer = f"chat_id {chat_id}"
 
     order_number = generate_order_number()
-    lines = [
-        "Новый заказ FUEL BAR",
-        f"Номер заказа: {order_number}",
-        f"Топливо: {order['fuel']}",
-        f"Объем: {order['liters']} л",
-        f"Сумма: {order['total']} ₴",
-        f"Адрес: {order['address']}",
-        f"Телефон: {order['phone']}",
-        f"Клиент: {customer}",
-    ]
-    if order["delivery_date"]:
-        parsed_date = date.fromisoformat(order["delivery_date"])
-        lines.append(f"Дата доставки: {parsed_date.strftime('%d.%m.%Y')}")
-    if order["delivery_time"]:
-        lines.append(f"Время доставки: {order['delivery_time']}")
-    if order["comment"]:
-        lines.append(f"Комментарий: {order['comment']}")
-
-    bot.send_message(admin_chat_id, "\n".join(lines))
+    bot.send_message(
+        admin_chat_id,
+        format_order_message(order, order_number, customer=customer),
+    )
     bot.send_message(
         chat_id,
         f"Заказ принят! Номер заказа: {order_number}. Оператор свяжется с вами.",

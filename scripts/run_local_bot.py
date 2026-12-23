@@ -204,12 +204,12 @@ def main():
 
         keyboard = telebot.types.InlineKeyboardMarkup()
         keyboard.add(telebot.types.InlineKeyboardButton(
-            "Заказать топливо",
+            "Открыть магазин",
             web_app=telebot.types.WebAppInfo(url=web_app_url),
         ))
         bot.send_message(
             message.chat.id,
-            "FUEL BAR — 70 ₴/л до 100 л, 65 ₴/л при заказе свыше 100 л.",
+            "FUEL BAR — выберите топливо и оформите доставку.",
             reply_markup=keyboard,
         )
         configure_shop_menu_button(bot, message.chat.id, web_app_url)

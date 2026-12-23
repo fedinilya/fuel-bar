@@ -84,7 +84,8 @@ class ParseOrderTests(unittest.TestCase):
         _handle_update(bot, update, -100123, web_app_url)
 
         bot.send_message.assert_called_once()
-        self.assertIn("reply_markup", bot.send_message.call_args.kwargs)
+        reply_markup = bot.send_message.call_args.kwargs["reply_markup"]
+        self.assertEqual(reply_markup.keyboard[0][0].text, "Открыть магазин")
         bot.set_chat_menu_button.assert_called_once()
         menu_button = bot.set_chat_menu_button.call_args.kwargs["menu_button"]
         self.assertEqual(menu_button.text, "Магазин")

@@ -27,6 +27,8 @@ Add these environment variables in Vercel:
 - `WEB_APP_URL` — the deployed site URL, including `https://`.
 - `TELEGRAM_ADMIN_CHAT_ID` — the numeric ID of the group that receives orders; it can be added after deployment.
 
+To launch the app from the bot profile like Telegram's `@DurgerKingBot` Mini App, configure the main app once in `@BotFather`: `/mybots` → select your bot → **Bot Settings** → **Configure Mini App** → **Enable Mini App**, and set `https://fuel-bar.vercel.app` as its URL. This profile-level launch button is separate from the webhook. In a private chat, `/start` also shows **Открыть магазин** and adds the **Магазин** chat menu button.
+
 Deploy the project, then configure Telegram's webhook from a trusted local terminal. Set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, and `TELEGRAM_WEBHOOK_URL` in that terminal, where the webhook URL is `https://<your-vercel-domain>/api/webhook`, then run:
 
 ```powershell

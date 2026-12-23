@@ -23,6 +23,7 @@ from api.webhook import (
     format_order_message,
     generate_order_number,
     parse_order,
+    send_admin_message,
 )
 
 
@@ -36,6 +37,7 @@ def load_local_settings():
 
     local_names = {
         "TELEGRAM_ADMIN_CHAT_ID": "TELEGRAM_ADMIN_CHAT_ID",
+        "TELEGRAM_ADMIN_THREAD_ID": "TELEGRAM_ADMIN_THREAD_ID",
         "TELEGRAM_BOT_TOKEN": "TELEGRAM_BOT_TOKEN",
         "TG_TOKEN": "TELEGRAM_BOT_TOKEN",
         "WEB_APP_URL": "WEB_APP_URL",
@@ -47,16 +49,18 @@ def load_local_settings():
             os.environ.setdefault(setting, value.strip().strip("\"'"))
 
 
-def notify_local_order(bot, admin_chat_id, order, order_number=None):
+def notify_local_order(bot, admin_chat_id, order, order_number=None, admin_thread_id=None):
     order_number = order_number or generate_order_number()
-    bot.send_message(
+    send_admin_message(
+        bot,
         admin_chat_id,
         format_order_message(order, order_number, local=True),
+        admin_thread_id,
     )
     return order_number
 
 
-def start_local_site(bot, admin_chat_id):
+def start_local_site(bot, admin_chat_id, admin_thread_id=None):
     if not (WEB_ROOT / "index.html").is_file():
         raise SystemExit("Build the website first by running npm run build.")
 
@@ -132,7 +136,12 @@ def start_local_site(bot, admin_chat_id):
                 return
 
             try:
-                order_number = notify_local_order(bot, admin_chat_id, order)
+                order_number = notify_local_order(
+                    bot,
+                    admin_chat_id,
+                    order,
+                    admin_thread_id=admin_thread_id,
+                )
             except (ApiException, RequestException) as error:
                 LOGGER.error("Telegram order send failed: %s", type(error).__name__)
                 self._send_json(502, {"error": "Telegram не принял заказ. Проверьте настройки бота и группы."})
@@ -171,12 +180,22 @@ def main():
 
     web_app_url = os.environ.get("WEB_APP_URL", "").strip()
     admin_chat_id_value = os.environ.get("TELEGRAM_ADMIN_CHAT_ID", "").strip()
+    admin_thread_id_value = os.environ.get("TELEGRAM_ADMIN_THREAD_ID", "").strip()
     admin_chat_id = None
     if admin_chat_id_value:
         try:
             admin_chat_id = int(admin_chat_id_value)
         except ValueError as error:
             raise SystemExit("TELEGRAM_ADMIN_CHAT_ID must be a numeric chat ID.") from error
+
+    admin_thread_id = None
+    if admin_thread_id_value:
+        try:
+            admin_thread_id = int(admin_thread_id_value)
+            if admin_thread_id < 1:
+                raise ValueError
+        except ValueError as error:
+            raise SystemExit("TELEGRAM_ADMIN_THREAD_ID must be a positive topic ID.") from error
 
     bot = telebot.TeleBot(token, threaded=False)
     webhook_url = bot.get_webhook_info().url
@@ -216,7 +235,15 @@ def main():
 
     @bot.message_handler(commands=["id"])
     def handle_chat_id(message):
-        bot.send_message(message.chat.id, f"Chat ID этой группы: {message.chat.id}")
+        thread_id = getattr(message, "message_thread_id", None)
+        reply_kwargs = {}
+        details = f"Chat ID группы: {message.chat.id}"
+        if isinstance(thread_id, int):
+            details += f"\nID темы: {thread_id}"
+            reply_kwargs["message_thread_id"] = thread_id
+        else:
+            details += "\nЧтобы получить ID темы, отправьте /id внутри неё."
+        bot.send_message(message.chat.id, details, **reply_kwargs)
 
     @bot.message_handler(content_types=["web_app_data"])
     def handle_web_app_order(message):
@@ -238,16 +265,18 @@ def main():
         username = f"@{user.username}" if user.username else user.first_name
         order_number = generate_order_number()
         customer = f"{username} (ID {user.id})"
-        bot.send_message(
+        send_admin_message(
+            bot,
             admin_chat_id,
             format_order_message(order, order_number, customer=customer),
+            admin_thread_id,
         )
         bot.send_message(
             message.chat.id,
             f"Заказ принят! Номер заказа: {order_number}. Оператор свяжется с вами.",
         )
 
-    local_server = start_local_site(bot, admin_chat_id)
+    local_server = start_local_site(bot, admin_chat_id, admin_thread_id)
     print("Бот запущен. Локальный сайт: http://127.0.0.1:8765", flush=True)
     try:
         bot.infinity_polling(skip_pending=False)

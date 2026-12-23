@@ -4,6 +4,3 @@ node_modules/
 www/
 __pycache__/
 *.py[cod]
-android/.gradle/
-android/**/build/
-ios/DerivedData/

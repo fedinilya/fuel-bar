@@ -91,6 +91,24 @@ class ParseOrderTests(unittest.TestCase):
         self.assertEqual(menu_button.text, "Магазин")
         self.assertEqual(menu_button.web_app.url, web_app_url)
 
+    def test_id_in_topic_returns_group_and_topic_ids_in_same_topic(self):
+        bot = Mock()
+        update = {
+            "message": {
+                "chat": {"id": -100123, "type": "supergroup"},
+                "message_thread_id": 456,
+                "text": "/id",
+            },
+        }
+
+        _handle_update(bot, update, -100123, "https://fuel.example")
+
+        args, kwargs = bot.send_message.call_args
+        self.assertEqual(args[0], -100123)
+        self.assertIn("Chat ID группы: -100123", args[1])
+        self.assertIn("ID темы: 456", args[1])
+        self.assertEqual(kwargs["message_thread_id"], 456)
+
     def test_web_app_order_number_is_in_group_and_customer_messages(self):
         bot = Mock()
         order_payload = {
@@ -107,10 +125,17 @@ class ParseOrderTests(unittest.TestCase):
             },
         }
 
-        _handle_update(bot, update, -100123, "https://fuel.example")
+        _handle_update(
+            bot,
+            update,
+            -100123,
+            "https://fuel.example",
+            admin_thread_id=456,
+        )
 
         group_text = bot.send_message.call_args_list[0].args[1]
         customer_text = bot.send_message.call_args_list[1].args[1]
+        self.assertEqual(bot.send_message.call_args_list[0].kwargs["message_thread_id"], 456)
         order_number = re.search(r"FB-[A-F0-9]{12}", group_text).group(0)
         self.assertIn(f"Номер заказа: {order_number}", group_text)
         self.assertIn(order_number, customer_text)
@@ -127,10 +152,11 @@ class ParseOrderTests(unittest.TestCase):
         })
         bot = Mock()
 
-        order_number = notify_local_order(bot, -100123, order)
+        order_number = notify_local_order(bot, -100123, order, admin_thread_id=456)
 
-        args, _ = bot.send_message.call_args
+        args, kwargs = bot.send_message.call_args
         self.assertEqual(args[0], -100123)
+        self.assertEqual(kwargs["message_thread_id"], 456)
         self.assertIn("Сумма: 2100 ₴", args[1])
         self.assertIn(f"Номер заказа: {order_number}", args[1])
 

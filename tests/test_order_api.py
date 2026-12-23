@@ -63,6 +63,7 @@ class VercelOrderApiTests(unittest.TestCase):
                 {
                     "TELEGRAM_BOT_TOKEN": "test-token",
                     "TELEGRAM_ADMIN_CHAT_ID": "-100123",
+                    "TELEGRAM_ADMIN_THREAD_ID": "456",
                     "WEB_APP_URL": "https://fuel-bar.vercel.app",
                 },
             ), patch("api.order.telebot.TeleBot", return_value=bot):
@@ -81,6 +82,7 @@ class VercelOrderApiTests(unittest.TestCase):
             self.assertTrue(result["ok"])
             self.assertRegex(result["orderNumber"], r"^FB-[A-F0-9]{12}$")
             bot.send_message.assert_called_once()
+            self.assertEqual(bot.send_message.call_args.kwargs["message_thread_id"], 456)
         finally:
             server.shutdown()
             server.server_close()

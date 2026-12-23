@@ -42,6 +42,13 @@ def configure_shop_menu_button(bot, chat_id, web_app_url):
         LOGGER.error("Telegram did not configure the shop menu button.")
 
 
+def send_admin_message(bot, chat_id, text, message_thread_id=None):
+    if message_thread_id is None:
+        bot.send_message(chat_id, text)
+    else:
+        bot.send_message(chat_id, text, message_thread_id=message_thread_id)
+
+
 def format_order_message(order, order_number, customer=None, local=False):
     heading = "Новый локальный заказ FUEL BAR" if local else "Новый заказ FUEL BAR"
     lines = [
@@ -125,7 +132,7 @@ def _send_json(handler, status, payload):
     handler.wfile.write(body)
 
 
-def _handle_update(bot, update, admin_chat_id, web_app_url):
+def _handle_update(bot, update, admin_chat_id, web_app_url, admin_thread_id=None):
     message = update.get("message")
     if not isinstance(message, dict):
         return
@@ -159,7 +166,15 @@ def _handle_update(bot, update, admin_chat_id, web_app_url):
             configure_shop_menu_button(bot, chat_id, web_app_url)
             return
         if command == "/id":
-            bot.send_message(chat_id, f"Ваш chat_id: {chat_id}")
+            thread_id = message.get("message_thread_id")
+            reply_kwargs = {}
+            details = f"Chat ID группы: {chat_id}"
+            if type(thread_id) is int:
+                details += f"\nID темы: {thread_id}"
+                reply_kwargs["message_thread_id"] = thread_id
+            else:
+                details += "\nЧтобы получить ID темы, отправьте /id внутри неё."
+            bot.send_message(chat_id, details, **reply_kwargs)
             return
 
     web_app_data = message.get("web_app_data")
@@ -191,9 +206,11 @@ def _handle_update(bot, update, admin_chat_id, web_app_url):
         customer = f"chat_id {chat_id}"
 
     order_number = generate_order_number()
-    bot.send_message(
+    send_admin_message(
+        bot,
         admin_chat_id,
         format_order_message(order, order_number, customer=customer),
+        admin_thread_id,
     )
     bot.send_message(
         chat_id,
@@ -209,6 +226,7 @@ class handler(BaseHTTPRequestHandler):
         bot_token = os.environ.get("TELEGRAM_BOT_TOKEN")
         webhook_secret = os.environ.get("TELEGRAM_WEBHOOK_SECRET")
         admin_chat_id_value = os.environ.get("TELEGRAM_ADMIN_CHAT_ID", "")
+        admin_thread_id_value = os.environ.get("TELEGRAM_ADMIN_THREAD_ID", "").strip()
         web_app_url = os.environ.get("WEB_APP_URL", "")
         missing = [
             name for name, value in (
@@ -226,6 +244,21 @@ class handler(BaseHTTPRequestHandler):
         if not web_app_url.startswith("https://"):
             _send_json(self, 503, {"error": "WEB_APP_URL must use HTTPS."})
             return
+
+        admin_thread_id = None
+        if admin_thread_id_value:
+            try:
+                admin_thread_id = int(admin_thread_id_value)
+                if admin_thread_id < 1:
+                    raise ValueError
+            except ValueError:
+                LOGGER.error("TELEGRAM_ADMIN_THREAD_ID must be a positive topic ID.")
+                _send_json(
+                    self,
+                    503,
+                    {"error": "TELEGRAM_ADMIN_THREAD_ID must be a positive topic ID."},
+                )
+                return
 
         provided_secret = self.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
         if not hmac.compare_digest(provided_secret, webhook_secret):
@@ -257,5 +290,5 @@ class handler(BaseHTTPRequestHandler):
                 LOGGER.error("TELEGRAM_ADMIN_CHAT_ID must be a numeric chat ID.")
 
         bot = telebot.TeleBot(bot_token, threaded=False)
-        _handle_update(bot, update, admin_chat_id, web_app_url)
+        _handle_update(bot, update, admin_chat_id, web_app_url, admin_thread_id)
         _send_json(self, 200, {"ok": True})

@@ -1,8 +1,6 @@
 .venv
 .env.local
 node_modules
-android
-ios
 www
 tests
 __pycache__

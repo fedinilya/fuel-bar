@@ -13,6 +13,7 @@ from api.webhook import (
     format_order_message,
     generate_order_number,
     parse_order,
+    send_admin_message,
 )
 
 
@@ -38,12 +39,14 @@ def is_allowed_origin(origin, web_app_url):
     return origin == f"{parsed.scheme}://{parsed.netloc}"
 
 
-def submit_order(bot, admin_chat_id, payload):
+def submit_order(bot, admin_chat_id, payload, admin_thread_id=None):
     order = parse_order(payload)
     order_number = generate_order_number()
-    bot.send_message(
+    send_admin_message(
+        bot,
         admin_chat_id,
         format_order_message(order, order_number),
+        admin_thread_id,
     )
     return order_number
 
@@ -55,6 +58,7 @@ class handler(BaseHTTPRequestHandler):
     def do_POST(self):
         bot_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
         admin_chat_id_value = os.environ.get("TELEGRAM_ADMIN_CHAT_ID", "").strip()
+        admin_thread_id_value = os.environ.get("TELEGRAM_ADMIN_THREAD_ID", "").strip()
         web_app_url = os.environ.get("WEB_APP_URL", "").strip()
         missing = [
             name for name, value in (
@@ -102,9 +106,24 @@ class handler(BaseHTTPRequestHandler):
             _send_json(self, 503, {"error": "Некорректно настроен чат для заказов."})
             return
 
+        admin_thread_id = None
+        if admin_thread_id_value:
+            try:
+                admin_thread_id = int(admin_thread_id_value)
+                if admin_thread_id < 1:
+                    raise ValueError
+            except ValueError:
+                LOGGER.error("TELEGRAM_ADMIN_THREAD_ID must be a positive topic ID.")
+                _send_json(
+                    self,
+                    503,
+                    {"error": "Некорректно настроен ID темы заказов."},
+                )
+                return
+
         try:
             bot = telebot.TeleBot(bot_token, threaded=False)
-            order_number = submit_order(bot, admin_chat_id, payload)
+            order_number = submit_order(bot, admin_chat_id, payload, admin_thread_id)
         except (ValueError, TypeError) as error:
             _send_json(self, 400, {"error": str(error)})
             return

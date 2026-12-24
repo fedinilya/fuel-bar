@@ -1,13 +1,5 @@
-import { createHash, timingSafeEqual } from "node:crypto";
-import { handleUpdate, type TelegramUpdate } from "../backend/bot";
-
-const hash = (value: string) => createHash("sha256").update(value).digest();
-
-function isFromTelegram(request: Request) {
-  const expected = process.env.TELEGRAM_WEBHOOK_SECRET;
-  const provided = request.headers.get("X-Telegram-Bot-Api-Secret-Token");
-  return Boolean(expected && provided && timingSafeEqual(hash(expected), hash(provided)));
-}
+import { isFromTelegram } from "../backend/request-origin";
+import { handleUpdate, type TelegramUpdate } from "../backend/services/bot-service";
 
 /** Receives bot messages. On an error Vercel answers 500 and Telegram retries later. */
 export async function POST(request: Request) {

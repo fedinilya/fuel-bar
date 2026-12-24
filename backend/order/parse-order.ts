@@ -1,6 +1,5 @@
-import { parseIsoDate } from "../src/lib/date-time";
-import { calculatePricing, FUEL_NAME, VOLUME } from "../src/lib/pricing";
-import { sendMessage } from "./telegram";
+import { parseIsoDate } from "../../src/lib/date-time";
+import { calculatePricing, FUEL_NAME, VOLUME } from "../../src/lib/pricing";
 
 export interface Order {
   liters: number;
@@ -67,49 +66,4 @@ export function parseOrder(payload: unknown): Order {
     deliveryTime,
     comment: readText(comment, "комментарий", 1000),
   };
-}
-
-// No I, L, O or U, so a number is easy to read out over the phone.
-const NUMBER_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-const NUMBER_LENGTH = 6;
-
-/** Encodes the order time in tenths of a second; the sequence repeats after 3.4 years. */
-export function createOrderNumber(timestampMs = Date.now()) {
-  let ticks = Math.floor(timestampMs / 100);
-  let number = "";
-  for (let position = 0; position < NUMBER_LENGTH; position++) {
-    number = NUMBER_ALPHABET[ticks % NUMBER_ALPHABET.length] + number;
-    ticks = Math.floor(ticks / NUMBER_ALPHABET.length);
-  }
-  return `FB-${number}`;
-}
-
-function formatOrder(order: Order, number: string) {
-  const deliveryDate = order.deliveryDate.split("-").reverse().join(".");
-  return [
-    process.env.IS_LOCAL ? "Новый локальный заказ FUEL BAR" : "Новый заказ FUEL BAR",
-    `Номер заказа: ${number}`,
-    `Топливо: ${FUEL_NAME}`,
-    `Объем: ${order.liters} л`,
-    `Сумма: ${order.total} ₴`,
-    `Адрес: ${order.address}`,
-    `Телефон: ${order.phone}`,
-    deliveryDate && `Дата доставки: ${deliveryDate}`,
-    order.deliveryTime && `Время доставки: ${order.deliveryTime}`,
-    order.comment && `Комментарий: ${order.comment}`,
-  ]
-    .filter(Boolean)
-    .join("\n");
-}
-
-/** Posts the order to the group and returns its number. */
-export async function sendOrder(order: Order) {
-  const { TELEGRAM_ADMIN_CHAT_ID, TELEGRAM_ADMIN_THREAD_ID } = process.env;
-  if (!TELEGRAM_ADMIN_CHAT_ID) throw new Error("TELEGRAM_ADMIN_CHAT_ID is not set");
-
-  const number = createOrderNumber();
-  await sendMessage(TELEGRAM_ADMIN_CHAT_ID, formatOrder(order, number), {
-    message_thread_id: TELEGRAM_ADMIN_THREAD_ID ? Number(TELEGRAM_ADMIN_THREAD_ID) : undefined,
-  });
-  return number;
 }

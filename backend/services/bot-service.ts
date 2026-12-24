@@ -1,4 +1,5 @@
-import { callTelegram, sendMessage } from "./telegram";
+import { config } from "../config";
+import { callTelegram, sendMessage } from "./telegram-service";
 
 export interface TelegramUpdate {
   update_id: number;
@@ -34,7 +35,7 @@ export async function handleUpdate({ message }: TelegramUpdate) {
 }
 
 async function offerShop(chatId: number) {
-  const webApp = { url: process.env.WEB_APP_URL };
+  const webApp = { url: config.shopUrl };
   await sendMessage(chatId, "FUEL BAR — выберите топливо и оформите доставку.", {
     reply_markup: { inline_keyboard: [[{ text: "Открыть магазин", web_app: webApp }]] },
   });

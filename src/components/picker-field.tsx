@@ -67,10 +67,8 @@ export function PickerField({
       <DialogContent>
         <div className="flex items-center justify-between">
           <DialogTitle>{title}</DialogTitle>
-          <DialogClose asChild>
-            <Button variant="ghost" size="icon" aria-label={t.close}>
-              <X aria-hidden="true" />
-            </Button>
+          <DialogClose render={<Button variant="ghost" size="icon" aria-label={t.close} />}>
+            <X aria-hidden="true" />
           </DialogClose>
         </div>
         {children(pick)}

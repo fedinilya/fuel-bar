@@ -2,7 +2,7 @@
 
 ## Frontend
 
-The interface uses React, Vite, Tailwind CSS, and Radix primitives. It is primarily a Telegram Mini App: there the order button is Telegram's native main button, and in a browser it is a bar at the bottom of the page. The phone number is masked as `+38 (0XX) XXX XX XX`; delivery date and time are optional and chosen in bottom sheets (time in 5-minute steps).
+The interface uses React, Vite, Tailwind CSS, and Base UI primitives. It is primarily a Telegram Mini App: there the order button is Telegram's native main button, and in a browser it is a bar at the bottom of the page. The phone number is masked as `+38 (0XX) XXX XX XX`; delivery date and time are optional and chosen in bottom sheets. Time is chosen in 5-minute steps; delivery hours are set by `DELIVERY_HOURS` in `src/lib/date-time.ts`.
 
 The interface is available in Ukrainian and Russian. The language comes from the customer's saved choice, then their Telegram language, then the browser; Ukrainian is the default. Texts live in `src/i18n/uk.ts` and `src/i18n/ru.ts`, the bot's replies to customers in `backend/services/bot-texts.ts`, and TypeScript fails the build if a translation is missing. Messages in the orders group stay in Russian.
 

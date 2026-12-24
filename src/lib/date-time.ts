@@ -2,9 +2,15 @@
 
 export const MINUTE_STEP = 5;
 
+/** Hours when orders can be delivered, both included. */
+const DELIVERY_HOURS = { first: 0, last: 23 };
+
 const pad = (value: number) => String(value).padStart(2, "0");
 
-export const HOURS = Array.from({ length: 24 }, (_, hour) => pad(hour));
+export const HOURS = Array.from(
+  { length: DELIVERY_HOURS.last - DELIVERY_HOURS.first + 1 },
+  (_, index) => pad(DELIVERY_HOURS.first + index),
+);
 export const MINUTES = Array.from({ length: 60 / MINUTE_STEP }, (_, index) =>
   pad(index * MINUTE_STEP),
 );

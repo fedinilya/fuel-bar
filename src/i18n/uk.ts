@@ -7,7 +7,6 @@ export const uk: Dictionary = {
   deliveryOpen: "Доставка відкрита",
   close: "Закрити",
   clear: "Очистити",
-  done: "Готово",
   literUnit: "л",
   perLiter: "₴/л",
   fuel: {

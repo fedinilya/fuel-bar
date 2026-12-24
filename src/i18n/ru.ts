@@ -5,7 +5,6 @@ export const ru = {
   deliveryOpen: "Доставка открыта",
   close: "Закрыть",
   clear: "Очистить",
-  done: "Готово",
   literUnit: "л",
   perLiter: "₴/л",
   fuel: {

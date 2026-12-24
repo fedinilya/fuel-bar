@@ -17,8 +17,10 @@ export const ru = {
     presets: "Популярный объём",
     decrease: "Уменьшить на 10 литров",
     increase: "Увеличить на 10 литров",
+    edit: "Изменить",
     bulkHint: (threshold: number, price: number) => `Больше ${threshold} л — по ${price} ₴/л`,
     savings: (amount: string) => `Вы экономите ${amount}`,
+    maxReached: (amount: string) => `🏆 Вот это заказ! Экономия ${amount}`,
   },
   delivery: {
     title: "Куда и когда?",
@@ -42,6 +44,7 @@ export const ru = {
   },
   checkout: {
     total: "К оплате",
+    next: "Далее",
     submit: "Заказать",
     sending: "Отправляем…",
   },

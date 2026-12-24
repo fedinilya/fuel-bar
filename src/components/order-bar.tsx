@@ -4,11 +4,12 @@ import { useI18n } from "@/i18n";
 
 interface OrderBarProps {
   total: number;
-  isSending: boolean;
-  onSubmit(): void;
+  label: string;
+  disabled: boolean;
+  onClick(): void;
 }
 
-export function OrderBar({ total, isSending, onSubmit }: OrderBarProps) {
+export function OrderBar({ total, label, disabled, onClick }: OrderBarProps) {
   const { t, formatPrice } = useI18n();
   const shownTotal = useAnimatedNumber(total);
 
@@ -27,8 +28,8 @@ export function OrderBar({ total, isSending, onSubmit }: OrderBarProps) {
             {formatPrice(total)}
           </span>
         </p>
-        <Button className="min-w-40" disabled={isSending} onClick={onSubmit}>
-          {isSending ? t.checkout.sending : t.checkout.submit}
+        <Button className="min-w-40" disabled={disabled} onClick={onClick}>
+          {label}
         </Button>
       </div>
     </div>

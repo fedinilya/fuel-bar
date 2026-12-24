@@ -65,18 +65,19 @@ export function PickerField({
         </DialogTrigger>
       </Field>
       <DialogContent>
-        <div className="flex items-center justify-between">
+        <div className="flex items-center">
           <DialogTitle>{title}</DialogTitle>
+          <span className="flex-1" />
+          {value && (
+            <Button variant="ghost" size="sm" onClick={() => pick("")}>
+              {t.clear}
+            </Button>
+          )}
           <DialogClose render={<Button variant="ghost" size="icon" aria-label={t.close} />}>
             <X aria-hidden="true" />
           </DialogClose>
         </div>
         {children(pick)}
-        {value && (
-          <Button variant="ghost" size="sm" onClick={() => pick("")}>
-            {t.clear}
-          </Button>
-        )}
       </DialogContent>
     </Dialog>
   );

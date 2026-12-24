@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent } from "react";
-import { supportsButtonShine, telegramMainButton } from "@/lib/telegram";
+import { haptics, supportsButtonShine, telegramMainButton } from "@/lib/telegram";
 
 interface MainButtonOptions {
   text: string;
@@ -15,7 +15,10 @@ export function useTelegramMainButton({ text, loading, onClick }: MainButtonOpti
     const button = telegramMainButton;
     if (!button) return;
 
-    const listener = () => handleClick();
+    const listener = () => {
+      haptics.tap();
+      handleClick();
+    };
     button.color = "#b3264b";
     button.textColor = "#ffffff";
     if (supportsButtonShine) button.setParams({ has_shine_effect: true });

@@ -1,6 +1,7 @@
 import { useAnimatedNumber } from "@/hooks/use-animated-number";
 import { useI18n } from "@/i18n";
 import { VOLUME } from "@/lib/pricing";
+import { cn } from "@/lib/utils";
 
 // Keeps the wave visible at both ends of the range.
 const MIN_LEVEL = 14;
@@ -14,7 +15,14 @@ export function FuelTank({ liters }: { liters: number }) {
   const level = MIN_LEVEL + share * (MAX_LEVEL - MIN_LEVEL);
 
   return (
-    <div className="relative grid h-28 min-w-0 flex-1 place-items-center overflow-hidden rounded-2xl bg-black/25 inset-ring inset-ring-line">
+    <div
+      className={cn(
+        "relative grid h-28 place-items-center overflow-hidden rounded-2xl bg-black/25 inset-ring transition-shadow duration-700",
+        liters === VOLUME.max
+          ? "shadow-[0_0_36px_rgb(245_138_162/55%)] inset-ring-accent"
+          : "inset-ring-line",
+      )}
+    >
       <div
         className="absolute inset-0 transition-transform duration-700 ease-out"
         style={{ transform: `translateY(${100 - level}%)` }}

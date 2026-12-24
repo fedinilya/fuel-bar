@@ -19,8 +19,10 @@ export const uk: Dictionary = {
     presets: "Популярний об’єм",
     decrease: "Зменшити на 10 літрів",
     increase: "Збільшити на 10 літрів",
+    edit: "Змінити",
     bulkHint: (threshold, price) => `Понад ${threshold} л — по ${price} ₴/л`,
     savings: (amount) => `Ви заощаджуєте ${amount}`,
+    maxReached: (amount) => `🏆 Супер! Економія ${amount}`,
   },
   delivery: {
     title: "Куди й коли?",
@@ -44,6 +46,7 @@ export const uk: Dictionary = {
   },
   checkout: {
     total: "До сплати",
+    next: "Далі",
     submit: "Замовити",
     sending: "Надсилаємо…",
   },

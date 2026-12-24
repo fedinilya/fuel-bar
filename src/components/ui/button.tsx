@@ -12,7 +12,7 @@ const buttonVariants = cva(
         ghost: "text-muted hover:bg-field hover:text-foreground",
       },
       size: {
-        sm: "h-11 px-2 text-sm tabular-nums",
+        sm: "h-11 px-2 [@media(max-height:560px)]:h-9 text-sm tabular-nums",
         lg: "h-13 px-6 text-base",
         icon: "size-11",
       },

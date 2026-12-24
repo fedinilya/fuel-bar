@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
+import { ConfettiBurst } from "@/components/confetti-burst";
 import { FuelTank } from "@/components/fuel-tank";
 import { Button } from "@/components/ui/button";
 import { Section } from "@/components/ui/section";
@@ -19,9 +21,21 @@ interface VolumeSelectorProps {
 export function VolumeSelector({ liters, savings, onChange }: VolumeSelectorProps) {
   const { t, formatPrice } = useI18n();
 
+  const [celebrations, setCelebrations] = useState(0);
+  const isMax = liters === VOLUME.max;
+
   function change(next: number) {
-    haptics.selection();
+    // Only on reaching the maximum, not when coming back to this step with it chosen.
+    if (next === VOLUME.max && !isMax) {
+      haptics.notify("success");
+      setCelebrations((count) => count + 1);
+    }
     onChange(next);
+  }
+
+  function slide(next: number) {
+    haptics.selection();
+    change(next);
   }
 
   return (
@@ -37,7 +51,10 @@ export function VolumeSelector({ liters, savings, onChange }: VolumeSelectorProp
         >
           <Minus aria-hidden="true" />
         </Button>
-        <FuelTank liters={liters} />
+        <div className="relative min-w-0 flex-1">
+          <FuelTank liters={liters} />
+          {isMax && celebrations > 0 && <ConfettiBurst key={celebrations} />}
+        </div>
         <Button
           variant="secondary"
           size="icon"
@@ -50,7 +67,7 @@ export function VolumeSelector({ liters, savings, onChange }: VolumeSelectorProp
         </Button>
       </div>
 
-      <Slider label={t.volume.slider} {...VOLUME} value={liters} onChange={change} />
+      <Slider label={t.volume.slider} {...VOLUME} value={liters} onChange={slide} />
 
       <div className="grid grid-cols-6 gap-1.5" role="group" aria-label={t.volume.presets}>
         {PRESETS.map((preset) => (
@@ -66,10 +83,19 @@ export function VolumeSelector({ liters, savings, onChange }: VolumeSelectorProp
         ))}
       </div>
 
-      <p className={cn("text-center text-sm", savings > 0 ? "text-success" : "text-muted")}>
-        {savings > 0
-          ? t.volume.savings(formatPrice(savings))
-          : t.volume.bulkHint(BULK_PRICE_THRESHOLD, BULK_PRICE_PER_LITER)}
+      <p
+        key={isMax ? "max" : "usual"}
+        className={cn(
+          "text-center text-sm",
+          savings > 0 ? "text-success" : "text-muted",
+          isMax && "animate-pop font-semibold",
+        )}
+      >
+        {isMax
+          ? t.volume.maxReached(formatPrice(savings))
+          : savings > 0
+            ? t.volume.savings(formatPrice(savings))
+            : t.volume.bulkHint(BULK_PRICE_THRESHOLD, BULK_PRICE_PER_LITER)}
       </p>
     </Section>
   );

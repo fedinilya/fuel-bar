@@ -82,6 +82,7 @@ To find the group and topic IDs, send `/id` inside the topic where orders should
 ### Checks
 
 ```bash
+npm run format
 npm test
 npm run build
 ```

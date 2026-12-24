@@ -31,7 +31,11 @@ export function SuccessDialog({ confirmed: { number, order }, onClose }: Success
       <DialogContent>
         <div className="grid justify-items-center gap-2 pt-2 text-center">
           <span className="mb-1 grid size-14 animate-pop place-items-center rounded-full bg-success text-background">
-            <Check className="size-7 animate-draw [stroke-dasharray:24]" strokeWidth={3} aria-hidden="true" />
+            <Check
+              className="size-7 animate-draw [stroke-dasharray:24]"
+              strokeWidth={3}
+              aria-hidden="true"
+            />
           </span>
           <DialogTitle>{t.success.title}</DialogTitle>
           <p className="text-muted">

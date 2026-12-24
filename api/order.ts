@@ -16,7 +16,8 @@ export async function POST(request: Request) {
 
   try {
     const order = parseOrder(await request.json());
-    return Response.json({ ok: true, orderNumber: await sendOrder(order) });
+    const orderNumber = await sendOrder(order);
+    return Response.json({ ok: true, orderNumber });
   } catch (error) {
     if (error instanceof InvalidOrderError) return fail(400, error.message);
     if (error instanceof SyntaxError) return fail(400, "Некорректный JSON-заказ.");

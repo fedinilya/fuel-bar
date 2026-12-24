@@ -53,7 +53,8 @@ export function localBackend(): Plugin {
       command === "serve" && !isPreview && !process.env.VITEST,
 
     config() {
-      if (existsSync(ENV_FILE)) Object.assign(process.env, parseEnv(readFileSync(ENV_FILE, "utf8")));
+      if (existsSync(ENV_FILE))
+        Object.assign(process.env, parseEnv(readFileSync(ENV_FILE, "utf8")));
       process.env.IS_LOCAL = "1";
       // Lets Telegram open the dev server through the tunnel set in WEB_APP_URL.
       const shopUrl = process.env.WEB_APP_URL;

@@ -14,8 +14,7 @@ export async function callTelegram<Result>(
     signal,
   });
   const reply = (await response.json()) as
-    | { ok: true; result: Result }
-    | { ok: false; description: string };
+    { ok: true; result: Result } | { ok: false; description: string };
   if (!reply.ok) throw new TelegramError(reply.description);
   return reply.result;
 }

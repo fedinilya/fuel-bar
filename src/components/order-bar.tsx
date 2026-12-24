@@ -17,7 +17,10 @@ export function OrderBar({ total, isSending, onSubmit }: OrderBarProps) {
       <div className="mx-auto flex max-w-lg items-center justify-between gap-4 px-4 py-3">
         <p className="grid">
           <span className="text-xs text-muted">{t.checkout.total}</span>
-          <span className="text-2xl leading-7 font-bold whitespace-nowrap tabular-nums" aria-hidden="true">
+          <span
+            className="text-2xl leading-7 font-bold whitespace-nowrap tabular-nums"
+            aria-hidden="true"
+          >
             {formatPrice(shownTotal)}
           </span>
           <span className="sr-only" aria-live="polite">

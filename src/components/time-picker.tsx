@@ -3,13 +3,7 @@ import { Clock3 } from "lucide-react";
 import { PickerField, type PickerProps } from "@/components/picker-field";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n";
-import {
-  firstAvailableMinute,
-  firstAvailableTime,
-  HOURS,
-  MINUTES,
-  toTime,
-} from "@/lib/date-time";
+import { firstAvailableMinute, firstAvailableTime, HOURS, MINUTES, toTime } from "@/lib/date-time";
 
 interface TimePickerProps extends PickerProps {
   /** Times before this `HH:MM` cannot be chosen. */

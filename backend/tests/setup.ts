@@ -28,6 +28,7 @@ beforeEach(() => {
   telegram.mockReset().mockReturnValue({ ok: true, result: true });
   for (const [name, value] of Object.entries(ENV)) vi.stubEnv(name, value);
   vi.spyOn(console, "error").mockImplementation(() => undefined);
+  vi.spyOn(console, "warn").mockImplementation(() => undefined);
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     expect(url).toMatch(/^https:\/\/api\.telegram\.org\/bottest-token\//);
     return Response.json(telegram(url.split("/").pop()!, JSON.parse(init.body as string)));

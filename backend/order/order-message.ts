@@ -1,7 +1,7 @@
 import { parseIsoDate } from "../../src/lib/date-time";
 import { FUEL_NAME } from "../../src/lib/pricing";
 import { config } from "../config";
-import type { Order } from "./parse-order";
+import type { Order } from "./validate-order";
 
 /** Customers' text goes into an HTML message, so it must not be read as markup. */
 function escapeHtml(text: string) {

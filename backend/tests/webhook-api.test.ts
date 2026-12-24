@@ -21,16 +21,31 @@ describe("POST /api/webhook", () => {
     expect(telegram).not.toHaveBeenCalled();
   });
 
-  it("offers the shop in a private chat", async () => {
-    await post({ chat: customer, text: "/start" });
+  it.each([
+    ["/start", { text: "/start" }],
+    ["/id", { text: "/id" }],
+    ["plain text", { text: "привет" }],
+    ["a sticker", {}],
+  ])("answers %s in a private chat with the shop button", async (_name, content) => {
+    await post({ chat: customer, ...content });
+    expect(sent()).toHaveLength(1);
     const webApp = { url: "https://fuel.example" };
     expect(sent()[0].reply_markup).toEqual({
-      inline_keyboard: [[{ text: "Открыть магазин", web_app: webApp }]],
+      inline_keyboard: [[{ text: "Відкрити магазин", web_app: webApp }]],
     });
     expect(telegram).toHaveBeenCalledWith("setChatMenuButton", {
       chat_id: 123,
       menu_button: { type: "web_app", text: "Магазин", web_app: webApp },
     });
+  });
+
+  it.each([
+    ["uk", "Відкрити магазин"],
+    ["ru", "Открыть магазин"],
+    ["en", "Відкрити магазин"],
+  ])("speaks to a customer whose Telegram is in %s", async (language_code, button) => {
+    await post({ chat: customer, from: { language_code }, text: "/start" });
+    expect(sent()[0].reply_markup.inline_keyboard[0][0].text).toBe(button);
   });
 
   it("does not offer the shop button in a group", async () => {
@@ -47,9 +62,9 @@ describe("POST /api/webhook", () => {
     ]);
   });
 
-  it("ignores other messages", async () => {
-    expect((await post({ chat: customer, text: "привет" })).status).toBe(200);
-    expect((await post({ chat: customer })).status).toBe(200);
+  it("stays silent on ordinary group messages", async () => {
+    expect((await post({ chat: group, text: "привет" })).status).toBe(200);
+    expect((await post({ chat: group })).status).toBe(200);
     expect(telegram).not.toHaveBeenCalled();
   });
 });

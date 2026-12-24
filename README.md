@@ -4,7 +4,7 @@
 
 The interface uses React, Vite, Tailwind CSS, and Radix primitives. It is primarily a Telegram Mini App: there the order button is Telegram's native main button, and in a browser it is a bar at the bottom of the page. The phone number is masked as `+38 (0XX) XXX XX XX`; delivery date and time are optional and chosen in bottom sheets (time in 5-minute steps).
 
-The interface is available in Ukrainian and Russian. The language comes from the customer's saved choice, then their Telegram language, then the browser; Ukrainian is the default. Texts live in `src/i18n/uk.ts` and `src/i18n/ru.ts`, and TypeScript fails the build if a translation is missing. Messages in the orders group stay in Russian.
+The interface is available in Ukrainian and Russian. The language comes from the customer's saved choice, then their Telegram language, then the browser; Ukrainian is the default. Texts live in `src/i18n/uk.ts` and `src/i18n/ru.ts`, the bot's replies to customers in `backend/services/bot-texts.ts`, and TypeScript fails the build if a translation is missing. Messages in the orders group stay in Russian.
 
 Run the development server with:
 
@@ -32,7 +32,7 @@ Add these environment variables in Vercel:
 - `TELEGRAM_ADMIN_CHAT_ID` — the numeric ID of the group that receives orders; it can be added after deployment.
 - `TELEGRAM_ADMIN_THREAD_ID` — optional topic ID for a forum group; get it by sending `/id` inside the desired topic.
 
-To launch the app from the bot profile like Telegram's `@DurgerKingBot` Mini App, configure the main app once in `@BotFather`: `/mybots` → select your bot → **Bot Settings** → **Configure Mini App** → **Enable Mini App**, and set `https://fuel-bar.vercel.app` as its URL. This profile-level launch button is separate from the webhook. In a private chat, `/start` also shows **Открыть магазин** and adds the **Магазин** chat menu button.
+To launch the app from the bot profile like Telegram's `@DurgerKingBot` Mini App, configure the main app once in `@BotFather`: `/mybots` → select your bot → **Bot Settings** → **Configure Mini App** → **Enable Mini App**, and set `https://fuel-bar.vercel.app` as its URL. This profile-level launch button is separate from the webhook. In a private chat, the bot also answers any message with a button that opens the shop and adds a **Магазин** chat menu button.
 
 Deploy the project, then connect the bot to it once from a trusted computer. Add `TELEGRAM_WEBHOOK_SECRET` (the same value as in Vercel) and `TELEGRAM_WEBHOOK_URL=https://<your-vercel-domain>/api/webhook` to `.env.local`, then run:
 
@@ -40,7 +40,7 @@ Deploy the project, then connect the bot to it once from a trusted computer. Add
 npm run webhook:set
 ```
 
-Add the bot to the orders group, then send `/id` inside the topic where orders should appear. Set the returned group ID as `TELEGRAM_ADMIN_CHAT_ID` and the topic ID as `TELEGRAM_ADMIN_THREAD_ID` in Vercel, then redeploy. If you leave the topic ID empty, orders go to the group's general chat. In a private chat, `/start` shows the button for opening the mini app. The bot needs permission to post in the group.
+Add the bot to the orders group, then send `/id` inside the topic where orders should appear. Set the returned group ID as `TELEGRAM_ADMIN_CHAT_ID` and the topic ID as `TELEGRAM_ADMIN_THREAD_ID` in Vercel, then redeploy. If you leave the topic ID empty, orders go to the group's general chat. In a private chat, any message gets the button for opening the mini app; `/id` works only in groups. The bot needs permission to post in the group.
 
 The price is 70 ₴/L for orders up to 100 L and 65 ₴/L for orders over 100 L. Totals are recalculated by the backend; client-supplied totals are not trusted. The bot validates the fuel and volume before forwarding an order.
 Every order gets a short unique reference such as `#QVPMS0`, made from the order time; it is included in the group notification and customer confirmation. In a private chat, `/start` also adds a persistent **Магазин** menu button that opens the web app.

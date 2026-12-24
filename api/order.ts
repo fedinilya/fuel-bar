@@ -1,4 +1,4 @@
-import { InvalidOrderError } from "../backend/order/parse-order";
+import { InvalidOrderError } from "../backend/order/validate-order";
 import { isFromShop } from "../backend/request-origin";
 import { placeOrder } from "../backend/services/order-service";
 import { TelegramError } from "../backend/services/telegram-service";
@@ -14,8 +14,10 @@ export async function POST(request: Request) {
     const orderNumber = await placeOrder(await request.json());
     return Response.json({ ok: true, orderNumber });
   } catch (error) {
-    if (error instanceof InvalidOrderError) return fail(400, error.message);
-    if (error instanceof SyntaxError) return fail(400, "Некорректный JSON-заказ.");
+    if (error instanceof InvalidOrderError || error instanceof SyntaxError) {
+      console.warn("Order rejected:", error.message);
+      return fail(400, error.message);
+    }
 
     console.error("Order was not sent:", error);
     if (error instanceof TelegramError) {

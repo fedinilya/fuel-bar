@@ -31,7 +31,9 @@ export async function submitOrder(order: OrderDraft): Promise<string> {
     orderNumber?: string;
   };
   if (!response.ok) {
-    throw new OrderSubmitError(response.status === 400 ? "rejected" : "failed", result.error);
+    // The reason for a 400 is technical and only useful in the server log.
+    if (response.status === 400) throw new OrderSubmitError("rejected");
+    throw new OrderSubmitError("failed", result.error);
   }
   if (!result.orderNumber) throw new OrderSubmitError("missingNumber");
   return result.orderNumber;

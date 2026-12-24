@@ -1,4 +1,9 @@
 {
   "buildCommand": "npm run build",
-  "outputDirectory": "www"
+  "outputDirectory": "www",
+  "git": {
+    "deploymentEnabled": {
+      "staslysak/*": false
+    }
+  }
 }

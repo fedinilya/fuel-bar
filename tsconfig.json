@@ -8,13 +8,13 @@
     "strict": true,
     "skipLibCheck": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "jsx": "react-jsx",
-    "rootDir": "src",
     "paths": {
       "@/*": ["./src/*"]
     },
-    "types": ["vite/client", "node"]
+    "types": ["vite/client", "node", "telegram-web-app"]
   },
-  "include": ["src"],
+  "include": ["src", "api", "backend", "scripts", "vite.config.mts"],
   "exclude": ["node_modules", "www"]
 }

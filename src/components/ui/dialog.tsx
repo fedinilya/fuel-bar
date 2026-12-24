@@ -1,42 +1,25 @@
-import * as React from "react";
-import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { cn } from "@/lib/utils";
+import type { ReactNode } from "react";
+import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 
-const Dialog = DialogPrimitive.Root;
-const DialogTrigger = DialogPrimitive.Trigger;
+export const Dialog = BaseDialog.Root;
+export const DialogTrigger = BaseDialog.Trigger;
+export const DialogClose = BaseDialog.Close;
 
-const DialogContent = React.forwardRef<
-  React.ElementRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, ...props }, ref) => (
-  <DialogPrimitive.Portal>
-    <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out" />
-    <DialogPrimitive.Content
-      ref={ref}
-      className={cn(
-        "glass-panel fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 gap-4 rounded-2xl border p-6 shadow-xl",
-        className,
-      )}
-      {...props}
-    />
-  </DialogPrimitive.Portal>
-));
-DialogContent.displayName = DialogPrimitive.Content.displayName;
+/** A bottom sheet on phones and a centered dialog on wider screens. */
+export function DialogContent({ children }: { children: ReactNode }) {
+  return (
+    <BaseDialog.Portal>
+      <BaseDialog.Backdrop className="fixed inset-0 z-50 animate-fade bg-black/50" />
+      {/* In Telegram the page can be taller than its visible part, which Telegram reports itself. */}
+      <BaseDialog.Viewport className="fixed inset-x-0 top-0 z-50 grid h-[min(100dvh,var(--tg-viewport-height,100dvh))] items-end justify-items-center overflow-y-auto pt-[calc(0.75rem+var(--inset-top))] sm:items-center sm:px-6 sm:pb-6">
+        <BaseDialog.Popup className="grid w-full max-w-md animate-sheet gap-4 glass [--glass-tint:rgb(30_13_20/80%)] rounded-t-3xl p-4 pb-[calc(1.75rem+var(--inset-bottom))] outline-none sm:rounded-3xl sm:p-5">
+          {children}
+        </BaseDialog.Popup>
+      </BaseDialog.Viewport>
+    </BaseDialog.Portal>
+  );
+}
 
-const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("flex flex-col items-center space-y-2 text-center", className)} {...props} />
-);
-
-const DialogTitle = React.forwardRef<
-  React.ElementRef<typeof DialogPrimitive.Title>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>
->(({ className, ...props }, ref) => (
-  <DialogPrimitive.Title
-    ref={ref}
-    className={cn("text-xl font-semibold tracking-tight", className)}
-    {...props}
-  />
-));
-DialogTitle.displayName = DialogPrimitive.Title.displayName;
-
-export { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger };
+export function DialogTitle({ children }: { children: ReactNode }) {
+  return <BaseDialog.Title className="text-xl font-semibold">{children}</BaseDialog.Title>;
+}

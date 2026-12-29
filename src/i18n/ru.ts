@@ -18,7 +18,7 @@ export const ru = {
     decrease: "Уменьшить на 10 литров",
     increase: "Увеличить на 10 литров",
     edit: "Изменить",
-    bulkHint: (threshold: number, price: number) => `Больше ${threshold} л — по ${price} ₴/л`,
+    bulkHint: (threshold: number, price: number) => `От ${threshold} л — по ${price} ₴/л`,
     savings: (amount: string) => `Вы экономите ${amount}`,
     maxReached: (amount: string) => `🏆 Вот это заказ! Экономия ${amount}`,
   },

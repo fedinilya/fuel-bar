@@ -20,7 +20,7 @@ export const uk: Dictionary = {
     decrease: "Зменшити на 10 літрів",
     increase: "Збільшити на 10 літрів",
     edit: "Змінити",
-    bulkHint: (threshold, price) => `Понад ${threshold} л — по ${price} ₴/л`,
+    bulkHint: (threshold, price) => `Від ${threshold} л — по ${price} ₴/л`,
     savings: (amount) => `Ви заощаджуєте ${amount}`,
     maxReached: (amount) => `🏆 Супер! Економія ${amount}`,
   },

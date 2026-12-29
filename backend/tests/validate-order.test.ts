@@ -11,7 +11,7 @@ describe("validateOrder", () => {
 
   it("recalculates the total and ignores the one from the client", () => {
     expect(validateOrder(ORDER).total).toBe(13_000);
-    expect(validateOrder({ ...ORDER, liters: 100 }).total).toBe(7_000);
+    expect(validateOrder({ ...ORDER, liters: 100 }).total).toBe(6_500);
   });
 
   it("collapses line breaks, so a comment cannot imitate other order lines", () => {

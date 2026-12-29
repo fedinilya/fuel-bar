@@ -42,7 +42,7 @@ npm run webhook:set
 
 Add the bot to the orders group, then send `/id` inside the topic where orders should appear. Set the returned group ID as `TELEGRAM_ADMIN_CHAT_ID` and the topic ID as `TELEGRAM_ADMIN_THREAD_ID` in Vercel, then redeploy. If you leave the topic ID empty, orders go to the group's general chat. In a private chat, any message gets the button for opening the mini app; `/id` works only in groups. The bot needs permission to post in the group.
 
-The price is 70 ₴/L for orders up to 100 L and 65 ₴/L for orders over 100 L. Totals are recalculated by the backend; client-supplied totals are not trusted. The bot validates the fuel and volume before forwarding an order.
+The price is 70 ₴/L for orders under 100 L and 65 ₴/L for orders of 100 L or more. Totals are recalculated by the backend; client-supplied totals are not trusted. The bot validates the fuel and volume before forwarding an order.
 Every order gets a short unique reference such as `#QVPMS0`, made from the order time; it is included in the group notification and customer confirmation. In a private chat, `/start` also adds a persistent **Магазин** menu button that opens the web app.
 
 ## Run locally
